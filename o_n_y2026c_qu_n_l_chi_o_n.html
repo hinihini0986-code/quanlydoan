@@ -1,0 +1,2397 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đoàn Y2026C — Quản lý Đoàn viên &amp; Hoạt động Chi đoàn</title>
+
+  <!-- Google Font: Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'] },
+          colors: {
+            warmbg: '#fafaf7',
+            warmborder: '#e7e5e4',
+            warmtext: '#1c1917',
+            medteal: { DEFAULT: '#0d9488', hover: '#0f766e', soft: '#f0fdfa' },
+            unionblue: { DEFAULT: '#1d4ed8', soft: '#eff6ff' },
+            warmcoral: { DEFAULT: '#f97316', soft: '#fff7ed' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- CDN Libraries (guarded safely in JS) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    body { font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ecg-strip { height: 3px; background: linear-gradient(90deg, #0d9488 0%, #1d4ed8 55%, #f97316 100%); }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeSlide 0.18s ease-out; }
+    button, select, input[type="checkbox"] { touch-action: manipulation; }
+    @media (max-width: 640px) {
+      .touch-btn { min-height: 40px; }
+    }
+  </style>
+</head>
+<body class="bg-warmbg text-warmtext dark:bg-[#0f172a] dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="fixed top-4 right-4 z-[140] flex flex-col gap-2 max-w-[92vw] sm:max-w-sm pointer-events-none"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="fixed inset-0 z-[100] hidden items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm"></div>
+
+  <!-- Lightbox Container -->
+  <div id="lightbox-root" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" data-action="close-lightbox">
+    <div class="max-w-3xl w-full flex flex-col items-center gap-3" data-stop="true">
+      <img id="lightbox-img" src="" alt="Ảnh minh chứng" class="max-h-[80vh] w-auto rounded-2xl shadow-2xl border border-white/15 bg-slate-900" />
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <span id="lightbox-cap" class="text-white text-xs sm:text-sm font-medium bg-black/60 px-3 py-1.5 rounded-xl"></span>
+        <button data-action="close-lightbox" class="px-4 py-1.5 rounded-xl bg-white text-slate-900 font-bold text-xs sm:text-sm">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Drawer -->
+  <div id="drawer-backdrop" class="fixed inset-0 z-[70] hidden bg-slate-950/50 backdrop-blur-xs lg:hidden" data-action="close-drawer"></div>
+  <aside id="mobile-drawer" class="fixed top-0 left-0 bottom-0 w-72 max-w-[86vw] z-[75] -translate-x-full transition-transform duration-200 bg-white dark:bg-[#1e293b] border-r border-warmborder dark:border-[#334155] flex flex-col lg:hidden shadow-2xl"></aside>
+
+  <!-- Main Shell -->
+  <div class="min-h-screen flex">
+    <!-- Desktop Fixed Sidebar -->
+    <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-[#1e293b] border-r border-warmborder dark:border-[#334155] z-30"></aside>
+
+    <!-- Content Wrapper -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-h-screen min-w-0">
+      <!-- Sticky Top Header -->
+      <header class="sticky top-0 z-20 bg-white/95 dark:bg-[#1e293b]/95 backdrop-blur-md border-b border-warmborder dark:border-[#334155]">
+        <div class="ecg-strip w-full"></div>
+        <div class="px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+          <!-- Left -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button data-action="open-drawer" class="lg:hidden touch-btn inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-warmborder dark:border-[#334155] hover:bg-stone-100 dark:hover:bg-slate-700/60 text-xs font-bold shrink-0" aria-label="Mở menu">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              <span>Menu</span>
+            </button>
+            <div class="lg:hidden flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-medteal to-unionblue flex items-center justify-center text-white shrink-0 shadow-sm relative">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm leading-tight truncate">Đoàn Y2026C</div>
+                <div id="mobile-header-sub" class="text-[10px] text-stone-500 dark:text-slate-400 truncate">Chi đoàn Y2026C</div>
+              </div>
+            </div>
+            <div class="hidden lg:flex items-center gap-3 min-w-0">
+              <h1 id="header-page-title" class="font-bold text-lg text-warmtext dark:text-white truncate"></h1>
+              <svg class="w-16 h-4 text-medteal/55 shrink-0" viewBox="0 0 64 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M0 8h16l4-6 5 12 4-8 3 2h32"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Right -->
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span id="sync-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Chế độ cục bộ
+            </span>
+            <span id="role-chip" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-bold bg-stone-100 dark:bg-slate-700 text-stone-700 dark:text-slate-200 max-w-[180px] truncate"></span>
+            <button data-action="toggle-dark" class="p-2 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-800 hover:bg-stone-100 dark:hover:bg-slate-700 transition" title="Chế độ Sáng / Tối">
+              <span id="dark-icon"></span>
+            </button>
+            <div id="header-auth-btn"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main View Area -->
+      <main id="app-main" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 lg:pb-10"></main>
+
+      <!-- Desktop Footer -->
+      <footer class="hidden lg:flex items-center justify-between px-6 py-3 border-t border-warmborder dark:border-[#334155] text-xs text-stone-500 dark:text-slate-400">
+        <span><strong>Đoàn Y2026C</strong> • Chi đoàn Y2026C • Quản lý 191 đoàn viên</span>
+        <span id="footer-sync-note">Đang lưu tự động trên thiết bị (localStorage)</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Quick-Nav -->
+  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#1e293b]/95 backdrop-blur-md border-t border-warmborder dark:border-[#334155] px-1 py-1.5 flex items-center justify-around"></nav>
+
+  <!-- Optional Firebase Cloud Adapter (Strictly decoupled from UI logic) -->
+  <script type="module">
+    try {
+      const cfgRaw = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+      if (cfgRaw) {
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+        const { getAuth, signInAnonymously, signInWithCustomToken } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+        const { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+
+        const cfg = typeof cfgRaw === 'string' ? JSON.parse(cfgRaw) : cfgRaw;
+        const app = initializeApp(cfg);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'doan-y2026c';
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const dRef = (...p) => doc(db, 'artifacts', appId, 'public', 'data', ...p);
+        const cRef = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
+
+        window.DB = {
+          online: true,
+          setDocData: async (colName, id, data) => { try { await setDoc(dRef(colName, id), data); } catch {} },
+          delDocData: async (colName, id) => { try { await deleteDoc(dRef(colName, id)); } catch {} },
+          watchDoc: (colName, id, cb) => onSnapshot(dRef(colName, id), (snap) => cb(snap.exists() ? snap.data() : null), () => {}),
+          watchCol: (colName, cb) => onSnapshot(cRef(colName), (snap) => { const a = []; snap.forEach(d => a.push({ _id: d.id, ...d.data() })); cb(a); }, () => {})
+        };
+        if (window.App && typeof window.App.onCloudReady === 'function') window.App.onCloudReady();
+      }
+    } catch {
+      window.DB = { online: false };
+    }
+  </script>
+
+  <!-- Main Self-Contained Application Script (ZERO module scope bugs) -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. PURE-JS SYNCHRONOUS SHA-256 (UTF-8 Safe, Works Offline & Sandboxed)
+      // =======================================================================
+      function utf8Bytes(str) {
+        if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(String(str));
+        const out = [];
+        const s = String(str);
+        for (let i = 0; i < s.length; i++) {
+          let c = s.charCodeAt(i);
+          if (c < 0x80) out.push(c);
+          else if (c < 0x800) { out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f)); }
+          else if (c < 0xd800 || c >= 0xe000) { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f)); }
+          else {
+            i++;
+            c = 0x10000 + (((c & 0x3ff) << 10) | (s.charCodeAt(i) & 0x3ff));
+            out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 0x3f), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+          }
+        }
+        return out;
+      }
+
+      function sha256Hex(str) {
+        const bytes = utf8Bytes(str);
+        const rotr = (v, n) => (v >>> n) | (v << (32 - n));
+        const K = sha256Hex._k || (sha256Hex._k = [
+          0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+          0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+          0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+          0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+          0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+          0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+          0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+          0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+        ]);
+        const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+        const l = bytes.length;
+        const bitLen = l * 8;
+        const padded = Array.from(bytes);
+        padded.push(0x80);
+        while ((padded.length % 64) !== 56) padded.push(0);
+        for (let i = 7; i >= 0; i--) padded.push((i < 4 ? (bitLen >>> (i * 8)) : Math.floor(bitLen / Math.pow(2, i * 8))) & 0xff);
+
+        const w = new Array(64);
+        for (let i = 0; i < padded.length; i += 64) {
+          for (let j = 0; j < 16; j++) {
+            w[j] = (padded[i + j * 4] << 24) | (padded[i + j * 4 + 1] << 16) | (padded[i + j * 4 + 2] << 8) | padded[i + j * 4 + 3];
+          }
+          for (let j = 16; j < 64; j++) {
+            const s0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+            const s1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+            w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+          }
+          let [a, b, c, d, e, f, g, h] = H;
+          for (let j = 0; j < 64; j++) {
+            const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const ch = (e & f) ^ ((~e) & g);
+            const t1 = (h + S1 + ch + K[j] + w[j]) | 0;
+            const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const t2 = (S0 + maj) | 0;
+            h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+          }
+          H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+          H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+        }
+        return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+      }
+
+      // Default SHA-256 digests only (zero plaintext passwords anywhere)
+      const DEFAULT_ADMIN_HASH = 'a9ccd2866c20b673ec1588673a82fa4d059a29f5df33e8ebbd2e1122e4722110';
+      const DEFAULT_BCH_HASH   = '997420c9afb9bc522a74cfed00035782d772847858b556104db5f24d8dc1b2dd';
+
+      // =======================================================================
+      // 2. EXACT PRELOADED DATA (191 MEMBERS, 9 GROUPS, 6 DUTY LOGS, 1 SAMPLE TASK)
+      // =======================================================================
+      const RAW_MEMBERS = [
+        "1|Đào Quỳnh An","2|Đặng Thái An","3|Phan Gia An","4|Sái Hồ An","5|Võ Hoàng An","6|Võ Nguyễn Trường An","7|Bùi Ngọc Vân Anh","8|Lương Ngọc Châu Anh","9|Nguyễn Ngọc Phương Anh","10|Nguyễn Phan Tú Anh","11|Nguyễn Tuấn Anh","12|Nguyễn Thị Phương Anh","13|Phạm Hồng Anh","14|Phan Văn Hoàng Anh","15|Dương Gia Bảo","16|La Nguyễn Quốc Bảo","17|Nguyễn Kim Bảo","18|Nguyễn Thành Phúc Bảo","19|Nguyễn Huỳnh Thanh Trí","20|Trần Phú Cường","21|Nguyễn Đặng Minh Châu","22|Trần Minh Châu","23|Trương Hoài Minh Châu","24|Nguyễn Tường Quế Chi","25|Nguyễn Trung Chính","26|Dương Huỳnh Công Danh","27|Phạm Đăng Dung","28|Đặng Trí Dũng","29|Đinh Hoàng Dũng","30|Nguyễn Trần Minh Dũng","31|Bạch Phương Duy","32|Lâm Minh Duy","33|Ngô Đức Duy","34|Nguyễn Đình Duy","35|Nguyễn Khánh Duy","36|Phạm Phương Duy","37|Vũ Đình Anh Duy","38|Nguyễn Ngọc Ánh Dương","39|Nguyễn Thùy Dương","40|Vũ Đại Dương","41|Cao Xuân Tuấn Đạt","42|Đỗ Quốc Đạt","43|Lâm Chấn Đạt","44|Lê Quốc Đạt","45|Nguyễn Huỳnh Vịnh Điền","46|Lê Nguyễn Hải Đoan","47|Nguyễn Trọng Đức","48|Đào Hoàng Giang","49|Lê Quang Vệ Giang","50|Nguyễn Phước Giang","51|Phạm Ngọc Hà","52|Phạm Vũ Minh Hải","53|Tô Gia Hân","54|Trương Khả Hân","55|Lê Thị Hiền","56|Nguyễn Thị Mỹ Hiền","57|Nguyễn Minh Hiển","58|Nguyễn Huy Hiệp","59|Đỗ Trung Hiếu","60|Lê Chí Hiếu","61|Nguyễn Minh Hiếu","62|Huỳnh Thị Diệu Hoa","63|Lê Minh Hoàng","64|Nguyễn Hoàng","65|Triệu Lê Hoàng","66|Lê Trương Bảo Huân","67|Bùi Gia Huy","68|Lâm Trương Quốc Huy","69|Vũ Tuấn Huy","70|Hà Quốc Hưng","71|Lê Thành Hưng","72|Trương Nguyễn Thanh Hương","73|Phan Tấn Hữu","74|Hồ Đức Trí Khang","75|Kiều Đại Khang","76|Lý Hoàng Bảo Khang","77|Phạm Bảo Khang","78|Võ Ngọc Thái Khang","79|Lý Nguyễn Bảo Khanh","80|Nguyễn Đoàn Ngân Khánh","81|Phan Phú Khánh","82|Phạm Trương Khiêm","83|Hồ Diên An Khoa","84|Nguyễn Minh Khoa","85|Nguyễn Tiến Khoa","86|Võ Đăng Khôi","87|Nguyễn Lâm","88|Nguyễn Khánh Linh","89|Phạm Thị Ánh Linh","90|Trang Mỹ Linh","91|Ngô Hoàng Long","92|Ngô Ngọc Long","93|Nguyễn Việt Long","94|Trịnh Hoàng Long","95|Đinh Vạn Lực","96|Tạ Hiền Mai","97|Trương Triệu Mẫn","98|Lý Nguyễn Đức Minh","99|Ngô Đình Quang Minh","100|Nguyễn Hoàng Anh Minh","101|Nguyễn Nữ Hoàng Minh","102|Nguyễn Nhật Minh","103|Võ Hoàng Nhật Minh","104|Lưu Phạm Diễm My","105|Trần Nguyễn Hoàng Ngân","106|Tống Phạm Phương Nghi","107|Lê Nguyễn Khánh Ngọc","108|Ngô Thị Mỹ Ngọc","109|Phù Nguyễn Ánh Ngọc","110|Võ Minh Ngọc","111|Nguyễn Anh Nguyên","112|Nguyễn Thị Bảo Nguyên","113|Nguyễn Thị Thảo Nguyên","114|Nguyễn Trần Mai Nguyên","115|Thang Đức Nguyên","116|Bùi Phạm Minh Nguyệt","117|Phạm Minh Nguyệt","118|Nguyễn Xuân Nhã","119|Võ Phan Thiện Nhân","120|Nguyễn Thị Tuyết Nhi","121|Dương Hải Như","122|Nguyễn Phan Quỳnh Như","123|Nguyễn Quỳnh Như","124|Triệu Mẫn Như","125|Ngô Hòa Phát","126|Huỳnh Đình Phi","127|Nguyễn Tấn Phong","128|Phạm Quốc Phong","129|Lâm Thiên Phú","130|Lưu Kiên Phú","131|Nguyễn Lê Tâm Phúc","132|Nguyễn Trần Hồng Phúc","133|Nguyễn Bảo Phương","134|Phạm Yến Phương","135|Trần Cát Phượng","136|Châu Nhật Quang","137|Lê Văn Quang","138|Mai Ngọc Minh Quân","139|Lâm Phan Tấn Quốc","140|Trần Trúc Quỳnh","141|Hà Bảo Sơn","142|Hạ Thái Sơn","143|Nguyễn Thái Sơn","144|Phù Thế Tài","145|Lê Lương Đoan Tâm","146|Hoàng Đình Thiên Tân","147|Ngô Duy Tân","148|Trương Hà Mỹ Tiên","149|Lê Phùng Minh Tiến","150|Nguyễn Duy Tiến","151|Nguyễn Lê Hoàng Tín","152|Châu Quốc Tính","153|Bùi Minh Tịnh","154|Ngô Anh Tuấn","155|Võ Tấn Tỷ","156|Huỳnh Nhật Thành","157|Lê Đức Thành","158|Ngô Quốc Thành","159|Trần Trung Thành","160|Trần Hoàng Thiên","161|Nguyễn Đức Thiện","162|Nguyễn Phúc Thịnh","163|Phan Thái Hồng Thịnh","164|Võ Hồng Phú Thịnh","165|Lê Thị Xuân Thu","166|Văng Thị Phương Thùy","167|Bùi Minh Thư","168|Hồ Nguyễn Minh Thư","169|Nguyễn Ngọc Kim Thư","170|Huỳnh Ngọc Bảo Thy","171|Lại Ngọc Mai Thy","172|Nguyễn Ngọc Bảo Thy","173|Đinh Ngọc Trang","174|Lê Quỳnh Trâm","175|Nguyễn Phan Mỹ Trâm","176|Trương Lê Thảo Trâm","177|Đoàn Ngọc Trinh","178|Lưu Thị Tú Trinh","179|Hồ Thủy Trúc","180|Nguyễn Lê Bảo Trúc","181|Nguyễn Viết Trung","182|Lăng Khâm Kim Uyên","183|Phạm Minh Uyên","184|Huỳnh Thanh Vấn","185|Đoàn Vũ","186|Lê Hoàng Anh Vũ","187|Lê Thủy Vương","188|Bùi Nguyễn Phương Vy","189|Phạm Nguyễn Phương Vy","190|Trần Huỳnh Tường Vy","191|Trần Thị Kim Yến"
+      ];
+
+      const makeMembers = () => RAW_MEMBERS.map(s => {
+        const [n, ...rest] = s.split('|');
+        return { stt: Number(n), name: rest.join('|'), unionStatus: 'unknown', unionDate: '', studentId: '', phone: '', specialNote: '', warnings: [] };
+      });
+
+      const makeGroups = () => [
+        { id: 'grp_1', name: 'Ngô Hòa Phát', role: 'Bí thư', selfStt: 125, start: 1, end: 22 },
+        { id: 'grp_2', name: 'Tạ Hiền Mai', role: 'Phó BT', selfStt: 96, start: 23, end: 44 },
+        { id: 'grp_3', name: 'Lê Quỳnh Trâm', role: 'Ủy viên', selfStt: 174, start: 45, end: 65 },
+        { id: 'grp_4', name: 'Phạm Minh Uyên', role: 'Ủy viên', selfStt: 183, start: 66, end: 86 },
+        { id: 'grp_5', name: 'Nguyễn Thùy Dương', role: 'Ủy viên', selfStt: 39, start: 87, end: 107 },
+        { id: 'grp_6', name: 'Phạm Quốc Phong', role: 'Ủy viên', selfStt: 128, start: 108, end: 128 },
+        { id: 'grp_7', name: 'Trương Triệu Mẫn', role: 'Ủy viên', selfStt: 97, start: 129, end: 149 },
+        { id: 'grp_8', name: 'Trần Trúc Quỳnh', role: 'Ủy viên', selfStt: 140, start: 150, end: 170 },
+        { id: 'grp_9', name: 'Lăng Khâm Kim Uyên', role: 'Ủy viên', selfStt: 182, start: 171, end: 191 }
+      ];
+
+      const makeConfig = () => ({
+        adminHash: DEFAULT_ADMIN_HASH,
+        bchHash: DEFAULT_BCH_HASH,
+        adminUpdatedAt: Date.now(),
+        bchUpdatedAt: Date.now(),
+        adminName: 'Ngô Hòa Phát',
+        delegations: []
+      });
+
+      const makeStarterTask = () => ({
+        id: 'task_starter_1',
+        title: '[Mẫu] Cập nhật thông tin đoàn viên đầu năm',
+        category: 'Hành chính',
+        type: 'common',
+        proofMode: 'manual',
+        deadline: '',
+        externalLink: '',
+        description: 'Nhiệm vụ mẫu để BCH thử thao tác tích hoàn thành, ghi chú và tạo danh sách đôn đốc. Admin có thể xóa khi dùng thật.',
+        status: 'active',
+        subTasks: [],
+        records: {},
+        createdAt: Date.now(),
+        createdBy: 'Ngô Hòa Phát'
+      });
+
+      const makeDutyLogs = () => [
+        { id: 'duty_1', date: '2026-11-14', activity: 'Phát áo blouse', shift: 'Sáng', multiplier: 1, stts: [125, 39, 183, 174], note: '', createdAt: 1763082000000 },
+        { id: 'duty_2', date: '2026-11-14', activity: 'Phát áo blouse', shift: 'Chiều', multiplier: 1, stts: [125, 174, 128], note: '', createdAt: 1763103600000 },
+        { id: 'duty_3', date: '2026-11-16', activity: 'Phát áo x2', shift: 'Ca sớm', multiplier: 1, stts: [128, 39, 96], note: '', createdAt: 1763251200000 },
+        { id: 'duty_4', date: '2026-11-16', activity: 'Phát áo x2', shift: 'Ca 12h', multiplier: 1, stts: [96, 125], note: '', createdAt: 1763269200000 },
+        { id: 'duty_5', date: '2026-11-16', activity: 'Phát áo x2', shift: 'Ca 12h30', multiplier: 1, stts: [140, 97, 125], note: '', createdAt: 1763271000000 },
+        { id: 'duty_6', date: '2026-12-09', activity: 'Check giấy chứng nhận học QS', shift: 'Cả buổi', multiplier: 2, stts: [174, 183], note: '', createdAt: 1765242000000 }
+      ];
+
+      const makeStarterQr = () => ({
+        id: 'qr_starter_1',
+        title: 'Họp Chi đoàn đầu năm (mẫu)',
+        date: '2026-12-29',
+        pin: '2026',
+        open: false,
+        attendees: [],
+        createdAt: Date.now()
+      });
+
+      const TASK_PRESETS = [
+        { label: 'Sinh hoạt Chi đoàn', cat: 'Sinh hoạt', type: 'common', proof: 'manual', desc: 'Tham dự đầy đủ buổi sinh hoạt Chi đoàn Y2026C.' },
+        { label: 'Đóng đoàn phí', cat: 'Hành chính', type: 'common', proof: 'manual', desc: 'Hoàn tất đóng Đoàn phí theo thông báo của Chi đoàn.' },
+        { label: 'Hội thi / Cuộc thi', cat: 'Cuộc thi', type: 'common', proof: 'required', desc: 'Tham gia cuộc thi và gửi ảnh chụp minh chứng hoàn thành.' },
+        { label: 'Khảo sát / Biểu mẫu', cat: 'Học thuật', type: 'common', proof: 'optional', desc: 'Điền khảo sát đúng hạn và báo Ủy viên phụ trách tích.' },
+        { label: 'Tình nguyện / Ca trực', cat: 'Tình nguyện', type: 'split', proof: 'manual', desc: 'Hoạt động có phân ban Hậu cần / Truyền thông / Tham gia.' },
+        { label: 'Thu giấy tờ', cat: 'Hành chính', type: 'common', proof: 'manual', desc: 'Nộp đầy đủ giấy tờ theo hướng dẫn của BCH.' }
+      ];
+
+      // =======================================================================
+      // 3. UTILITIES
+      // =======================================================================
+      const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      const normVi = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+      const uid = (p='id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`;
+      const validUrl = (u) => { try { const x = new URL(u); return x.protocol === 'http:' || x.protocol === 'https:'; } catch { return false; } };
+      const fmtDT = (v) => { if (!v) return '—'; const d = new Date(v); if (isNaN(d)) return String(v); const p = n => String(n).padStart(2,'0'); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+      const fmtDateVN = (s) => { if (!s) return '—'; const p = String(s).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(s); };
+      const fmtBytes = (b) => !b ? '0 KB' : (b < 1048576 ? `${(b/1024).toFixed(1)} KB` : `${(b/1048576).toFixed(2)} MB`);
+      const strBytes = (s) => s ? (typeof Blob !== 'undefined' ? new Blob([s]).size : s.length) : 0;
+      const fmtNum = (n) => Number.isInteger(Number(n)) ? String(n) : Number(n).toFixed(1).replace(/\.0$/, '');
+
+      function parseRangeExpr(expr, validSet) {
+        const out = new Set();
+        String(expr || '').split(/[,;\n]+/).forEach(part => {
+          const c = part.trim();
+          if (!c) return;
+          const m = c.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+          if (m) {
+            let a = Number(m[1]), b = Number(m[2]);
+            if (a > b) [a, b] = [b, a];
+            for (let i = a; i <= b; i++) if (!validSet || validSet.has(i)) out.add(i);
+          } else if (/^\d+$/.test(c)) {
+            const n = Number(c);
+            if (!validSet || validSet.has(n)) out.add(n);
+          }
+        });
+        return Array.from(out).sort((a, b) => a - b);
+      }
+
+      function randomCode(len = 8) {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let res = '';
+        if (window.crypto && crypto.getRandomValues) {
+          const buf = new Uint8Array(len);
+          crypto.getRandomValues(buf);
+          for (let i = 0; i < len; i++) res += chars[buf[i] % chars.length];
+        } else {
+          for (let i = 0; i < len; i++) res += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return res;
+      }
+
+      function copyText(text, msg = 'Đã sao chép vào bộ nhớ tạm!') {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); toast(msg, 'success'); }
+        catch { toast('Không thể sao chép tự động.', 'error'); }
+        ta.remove();
+      }
+
+      function toast(msg, type = 'info') {
+        const root = document.getElementById('toast-root');
+        if (!root) return;
+        const cls = {
+          success: 'bg-teal-700 text-white border-teal-500',
+          error: 'bg-rose-600 text-white border-rose-400',
+          warning: 'bg-amber-600 text-white border-amber-400',
+          info: 'bg-slate-800 text-white border-slate-600'
+        }[type] || 'bg-slate-800 text-white border-slate-600';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto animate-fade px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold ${cls}`;
+        el.textContent = msg;
+        root.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 3200);
+      }
+
+      function compressImage(file, maxWidth = 1280, quality = 0.62) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Không đọc được ảnh'));
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Tệp ảnh không hợp lệ'));
+            img.onload = () => {
+              let { width: w, height: h } = img;
+              if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+              const c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              let dataUrl = c.toDataURL('image/jpeg', quality);
+              if (strBytes(dataUrl) > 130 * 1024) dataUrl = c.toDataURL('image/jpeg', 0.45);
+              resolve({ dataUrl, bytes: strBytes(dataUrl), origBytes: file.size });
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const eyeSvg = (open) => open
+        ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="m1 1 22 22"/></svg>`
+        : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+
+      function pwFieldHtml(id, placeholder = 'Nhập mật khẩu...') {
+        return `<div class="relative">
+          <input id="${id}" type="password" value="" autocomplete="off" placeholder="${esc(placeholder)}"
+            class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medteal" />
+          <button type="button" data-action="toggle-pw" data-target="${id}" aria-label="Hiện hoặc ẩn mật khẩu"
+            class="absolute inset-y-0 right-0 px-3 flex items-center text-stone-400 hover:text-medteal">${eyeSvg(false)}</button>
+        </div>`;
+      }
+
+      // =======================================================================
+      // 4. STATE & PERSISTENCE (localStorage + optional window.DB)
+      // =======================================================================
+      const LS_KEY = 'doan_y2026c_v4_data';
+      const LS_MEDIA_KEY = 'doan_y2026c_v4_media';
+      const LS_SESSION_KEY = 'doan_y2026c_v4_session';
+      const LS_THEME_KEY = 'doan_y2026c_v4_dark';
+
+      const state = {
+        view: 'evidenceSubmit',
+        dark: localStorage.getItem(LS_THEME_KEY) === '1',
+        session: { role: 'guest', actorName: 'Khách', actorStt: null, groupId: null, expiresAt: null },
+        config: makeConfig(),
+        members: makeMembers(),
+        groups: makeGroups(),
+        tasks: [makeStarterTask()],
+        checkins: [makeStarterQr()],
+        dutyLogs: makeDutyLogs(),
+        audit: [],
+        mediaStore: {},
+
+        // UI filters & selections
+        selectedTaskId: null,
+        taskGroupMode: 'mine', // mine | all | grpId
+        taskStatusFilter: 'all', // all | todo | done | excused | late | dup
+        taskSearch: '',
+        bulkSelected: [],
+        memberSearch: '', memberGroup: 'all', memberUnion: 'all', memberSpecial: 'all',
+        reviewTaskFilter: 'all', reviewStatusFilter: 'pending',
+        dutyScope: 'bch', dutySearch: '', dutySugCount: 3, dutySugScope: 'bch',
+        auditSearch: '', auditCat: 'all',
+        subTaskId: '', subStt: null, subQuery: '', subImg: null, subImgBytes: 0, subOrigBytes: 0,
+        qrSessionId: 'qr_starter_1', qrMode: 'form', qrStt: null, qrQuery: '', qrImg: null, qrImgBytes: 0,
+        groupsDraft: null, groupsDirty: false,
+        importRows: null,
+        loginTab: 'bch',
+        dashChart: null, dutyChart: null
+      };
+
+      if (state.dark) document.documentElement.classList.add('dark');
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (d.config) state.config = { ...makeConfig(), ...d.config };
+            if (Array.isArray(d.members) && d.members.length) state.members = d.members;
+            if (Array.isArray(d.groups) && d.groups.length) state.groups = d.groups;
+            if (Array.isArray(d.tasks) && d.tasks.length) state.tasks = d.tasks;
+            if (Array.isArray(d.checkins) && d.checkins.length) state.checkins = d.checkins;
+            if (Array.isArray(d.dutyLogs)) state.dutyLogs = d.dutyLogs;
+            if (Array.isArray(d.audit)) state.audit = d.audit;
+          }
+          const mRaw = localStorage.getItem(LS_MEDIA_KEY);
+          if (mRaw) state.mediaStore = JSON.parse(mRaw) || {};
+          const sRaw = localStorage.getItem(LS_SESSION_KEY);
+          if (sRaw) {
+            const s = JSON.parse(sRaw);
+            if (s && s.role && s.role !== 'guest') {
+              if (s.role === 'delegated' && s.expiresAt && Date.now() >= s.expiresAt) {
+                localStorage.removeItem(LS_SESSION_KEY);
+              } else {
+                state.session = s;
+                state.view = 'dashboard';
+                state.taskGroupMode = s.groupId ? 'mine' : 'all';
+              }
+            }
+          }
+        } catch {}
+        state.groupsDraft = JSON.parse(JSON.stringify(state.groups));
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify({
+            config: state.config, members: state.members, groups: state.groups,
+            tasks: state.tasks, checkins: state.checkins, dutyLogs: state.dutyLogs,
+            audit: state.audit.slice(0, 1000)
+          }));
+        } catch {}
+      }
+
+      function saveMedia() {
+        try { localStorage.setItem(LS_MEDIA_KEY, JSON.stringify(state.mediaStore)); }
+        catch { toast('Bộ nhớ ảnh cục bộ gần đầy, hãy dọn bớt ảnh cũ!', 'warning'); }
+      }
+
+      function saveSession() {
+        try { localStorage.setItem(LS_SESSION_KEY, JSON.stringify(state.session)); } catch {}
+      }
+
+      const cloudSet = (col, id, data) => { if (window.DB && window.DB.online) window.DB.setDocData(col, id, data); };
+      const cloudDel = (col, id) => { if (window.DB && window.DB.online) window.DB.delDocData(col, id); };
+
+      function syncConfig() { saveData(); cloudSet('config', 'main', state.config); }
+      function syncMembers() { state.members.sort((a,b)=>a.stt-b.stt); saveData(); cloudSet('members', 'list', { items: state.members }); }
+      function syncGroups() { saveData(); cloudSet('groups', 'list', { items: state.groups }); }
+      function syncTask(t) {
+        const i = state.tasks.findIndex(x => x.id === t.id);
+        if (i >= 0) state.tasks[i] = t; else state.tasks.unshift(t);
+        saveData(); cloudSet('tasks', t.id, t);
+      }
+      function deleteTaskById(id) { state.tasks = state.tasks.filter(x => x.id !== id); saveData(); cloudDel('tasks', id); }
+      function syncCheckin(c) {
+        const i = state.checkins.findIndex(x => x.id === c.id);
+        if (i >= 0) state.checkins[i] = c; else state.checkins.unshift(c);
+        saveData(); cloudSet('checkins', c.id, c);
+      }
+      function syncDuty(dl) {
+        const i = state.dutyLogs.findIndex(x => x.id === dl.id);
+        if (i >= 0) state.dutyLogs[i] = dl; else state.dutyLogs.unshift(dl);
+        state.dutyLogs.sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')) || ((b.createdAt||0)-(a.createdAt||0)));
+        saveData(); cloudSet('dutyLogs', dl.id, dl);
+      }
+      function deleteDutyById(id) { state.dutyLogs = state.dutyLogs.filter(x => x.id !== id); saveData(); cloudDel('dutyLogs', id); }
+      function putMedia(id, dataUrl) { state.mediaStore[id] = dataUrl; saveMedia(); cloudSet('mediaStore', id, { dataUrl, updatedAt: Date.now() }); }
+      function delMedia(id) { delete state.mediaStore[id]; saveMedia(); cloudDel('mediaStore', id); }
+      function logAudit(category, action, detail) {
+        const entry = { id: uid('aud'), createdAt: Date.now(), actor: state.session.actorName, role: roleLabel(state.session.role), category, action, detail };
+        state.audit.unshift(entry);
+        if (state.audit.length > 1000) state.audit = state.audit.slice(0, 1000);
+        saveData(); cloudSet('audit', entry.id, entry);
+      }
+
+      function onCloudReady() {
+        const pill = document.getElementById('sync-pill');
+        const foot = document.getElementById('footer-sync-note');
+        if (pill) {
+          pill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã đồng bộ đám mây`;
+        }
+        if (foot) foot.textContent = 'Đã kết nối đồng bộ đám mây thời gian thực';
+        if (!window.DB || !window.DB.online) return;
+        window.DB.watchDoc('config', 'main', d => { if (d) { state.config = { ...makeConfig(), ...d }; renderChrome(); } });
+        window.DB.watchDoc('members', 'list', d => { if (d && Array.isArray(d.items) && d.items.length) { state.members = d.items; renderChrome(); if (['members','dashboard','groups'].includes(state.view)) renderMain(); } });
+        window.DB.watchDoc('groups', 'list', d => { if (d && Array.isArray(d.items) && d.items.length) { state.groups = d.items; if (!state.groupsDirty) state.groupsDraft = JSON.parse(JSON.stringify(state.groups)); renderChrome(); } });
+        window.DB.watchCol('tasks', arr => { if (arr.length) { state.tasks = arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderChrome(); if (['tasks','taskDetail','dashboard','evidenceSubmit','evidenceReview'].includes(state.view)) renderMain(); } });
+        window.DB.watchCol('checkins', arr => { if (arr.length) { state.checkins = arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if (state.view === 'checkin') renderMain(); } });
+        window.DB.watchCol('dutyLogs', arr => { if (arr.length) { state.dutyLogs = arr.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))); if (['duty','dashboard'].includes(state.view)) renderMain(); } });
+        window.DB.watchCol('mediaStore', arr => { const m = {}; arr.forEach(x => { if (x.dataUrl) m[x._id] = x.dataUrl; }); if (Object.keys(m).length) { state.mediaStore = { ...state.mediaStore, ...m }; if (['evidenceReview','checkin','settings'].includes(state.view)) renderMain(); } });
+      }
+
+      // =======================================================================
+      // 5. EXPLICIT PERMISSION HELPERS (CRITICAL BCH FIX)
+      // =======================================================================
+      function isRootAdmin() { return state.session.role === 'admin'; }
+      function isDelegatedAdmin() {
+        if (state.session.role !== 'delegated') return false;
+        if (state.session.expiresAt && Date.now() >= state.session.expiresAt) {
+          state.session = { role: 'guest', actorName: 'Khách', actorStt: null, groupId: null, expiresAt: null };
+          saveSession();
+          toast('Mã ủy quyền đã hết hạn. Đã tự động đăng xuất.', 'warning');
+          state.view = 'evidenceSubmit';
+          renderAll();
+          return false;
+        }
+        return true;
+      }
+      function canAdmin() { return isRootAdmin() || isDelegatedAdmin(); }
+      function canBCH() { return canAdmin() || state.session.role === 'bch'; }
+      function roleLabel(r) { return r === 'admin' ? 'Admin gốc' : r === 'delegated' ? 'Admin ủy quyền' : r === 'bch' ? 'BCH' : 'Khách'; }
+
+      // =======================================================================
+      // 6. DOMAIN HELPERS
+      // =======================================================================
+      const getMember = (stt) => state.members.find(m => m.stt === Number(stt)) || null;
+      const getGroupById = (id) => state.groups.find(g => g.id === id) || null;
+      const getGroupForStt = (stt, list = state.groups) => {
+        const n = Number(stt);
+        return list.find(g => n >= Number(g.start) && n <= Number(g.end)) || null;
+      };
+
+      function getDupMap() {
+        const cnt = {};
+        state.members.forEach(m => {
+          const p = m.name.trim().split(/\s+/);
+          const k = p.length >= 2 ? p.slice(-2).join(' ') : m.name;
+          cnt[k] = (cnt[k] || 0) + 1;
+        });
+        const dup = {};
+        state.members.forEach(m => {
+          const p = m.name.trim().split(/\s+/);
+          const k = p.length >= 2 ? p.slice(-2).join(' ') : m.name;
+          if (cnt[k] > 1) dup[m.stt] = k;
+        });
+        return dup;
+      }
+
+      function getTaskTargetStts(task) {
+        if (!task) return [];
+        if (task.type === 'split' && Array.isArray(task.subTasks) && task.subTasks.length) {
+          const s = new Set();
+          task.subTasks.forEach(st => (st.stts || []).forEach(n => s.add(Number(n))));
+          return Array.from(s).sort((a, b) => a - b);
+        }
+        return state.members.map(m => m.stt);
+      }
+
+      function getRec(task, stt) {
+        const key = String(stt);
+        return (task && task.records && task.records[key]) ? task.records[key] : { status: 'todo', note: '', isLate: false };
+      }
+
+      function getTaskProgress(task, grp = null) {
+        const targets = getTaskTargetStts(task).filter(s => !grp || (s >= Number(grp.start) && s <= Number(grp.end)));
+        let done = 0, excused = 0, todo = 0, late = 0;
+        targets.forEach(s => {
+          const r = getRec(task, s);
+          if (r.status === 'done') { done++; if (r.isLate) late++; }
+          else if (r.status === 'excused') excused++;
+          else todo++;
+        });
+        const eff = Math.max(0, targets.length - excused);
+        const pct = targets.length === 0 ? 0 : (eff === 0 ? 100 : Math.round((done / eff) * 100));
+        return { total: targets.length, done, excused, todo, late, pct };
+      }
+
+      function getPendingProofs() {
+        const out = [];
+        state.tasks.forEach(t => {
+          const recs = t.records || {};
+          Object.keys(recs).forEach(k => {
+            const r = recs[k];
+            if (r && r.proofStatus === 'pending') out.push({ task: t, stt: Number(k), rec: r });
+          });
+        });
+        return out.sort((a, b) => (b.rec.proofAt || 0) - (a.rec.proofAt || 0));
+      }
+
+      function getStorageStats() {
+        let proofCnt = 0, proofBytes = 0, qrCnt = 0, qrBytes = 0;
+        Object.keys(state.mediaStore).forEach(k => {
+          const b = strBytes(state.mediaStore[k]);
+          if (k.startsWith('proof_')) { proofCnt++; proofBytes += b; }
+          else if (k.startsWith('qr_')) { qrCnt++; qrBytes += b; }
+        });
+        const total = proofBytes + qrBytes;
+        return { proofCnt, proofBytes, qrCnt, qrBytes, total, pct: Math.min(100, Math.round(total / (100 * 1024 * 1024) * 100)) };
+      }
+
+      // =======================================================================
+      // 7. MODAL & LIGHTBOX
+      // =======================================================================
+      function openModal(html, maxW = 'max-w-lg') {
+        const r = document.getElementById('modal-root');
+        r.innerHTML = `<div class="w-full ${maxW} max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] shadow-2xl p-5 sm:p-6 animate-fade" data-stop="true">${html}</div>`;
+        r.classList.remove('hidden'); r.classList.add('flex');
+        r.onclick = (e) => { if (e.target === r) closeModal(); };
+      }
+      function closeModal() {
+        const r = document.getElementById('modal-root');
+        r.classList.add('hidden'); r.classList.remove('flex'); r.innerHTML = '';
+      }
+      function openLightbox(src, cap = '') {
+        document.getElementById('lightbox-img').src = src;
+        document.getElementById('lightbox-cap').textContent = cap;
+        const r = document.getElementById('lightbox-root');
+        r.classList.remove('hidden'); r.classList.add('flex');
+      }
+      function closeLightbox() {
+        const r = document.getElementById('lightbox-root');
+        r.classList.add('hidden'); r.classList.remove('flex');
+        document.getElementById('lightbox-img').src = '';
+      }
+
+      // =======================================================================
+      // 8. NAVIGATION & CHROME
+      // =======================================================================
+      const VIEW_META = {
+        evidenceSubmit: { label: 'Nộp minh chứng', icon: '📤' },
+        checkin:        { label: 'Check-in QR', icon: '📷' },
+        dashboard:      { label: 'Tổng quan', icon: '📊' },
+        tasks:          { label: 'Nhiệm vụ', icon: '✅' },
+        taskDetail:     { label: 'Chi tiết nhiệm vụ', icon: '📝' },
+        evidenceReview: { label: 'Duyệt minh chứng', icon: '🔍' },
+        members:        { label: 'Đoàn viên', icon: '👥' },
+        groups:         { label: 'Phân công BCH', icon: '🧭' },
+        duty:           { label: 'Ghi công & Ca trực', icon: '🏅' },
+        audit:          { label: 'Nhật ký chỉnh sửa', icon: '📜' },
+        settings:       { label: 'Cài đặt & Bảo mật', icon: '⚙️' }
+      };
+
+      function buildNavHtml() {
+        const openSubCnt = state.tasks.filter(t => t.status !== 'closed' && t.proofMode !== 'manual').length;
+        const pendingCnt = getPendingProofs().length;
+        const openQr = state.checkins.some(c => c.open);
+
+        const navBtn = (id, badge = '', locked = false) => {
+          const m = VIEW_META[id];
+          const active = state.view === id || (id === 'tasks' && state.view === 'taskDetail');
+          return `<button data-action="nav" data-view="${id}" class="touch-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition ${active ? 'bg-medteal text-white shadow-sm' : 'text-stone-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-700/70'}">
+            <span class="flex items-center gap-2.5 min-w-0"><span class="text-base leading-none">${m.icon}</span><span class="truncate">${m.label}</span></span>
+            <span class="flex items-center gap-1 shrink-0">
+              ${badge ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-white/25 text-white' : 'bg-warmcoral text-white'}">${badge}</span>` : ''}
+              ${locked ? `<span class="text-[11px] opacity-60">🔒</span>` : ''}
+            </span>
+          </button>`;
+        };
+
+        return `
+          <div class="p-4 border-b border-warmborder dark:border-[#334155] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-medteal to-unionblue flex items-center justify-center text-white shadow-md shrink-0 relative">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+                <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-warmcoral border-2 border-white dark:border-[#1e293b] text-[8px] flex items-center justify-center font-bold">★</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-base leading-tight truncate">Đoàn Y2026C</div>
+                <div class="text-[10px] text-stone-500 dark:text-slate-400 truncate">Chi đoàn Y2026C</div>
+              </div>
+            </div>
+            <button data-action="close-drawer" class="lg:hidden p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 text-xl font-bold">×</button>
+          </div>
+          <div class="flex-1 overflow-y-auto p-3 space-y-4">
+            <div class="space-y-1">
+              <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-stone-400">Công khai (Đoàn viên)</div>
+              ${navBtn('evidenceSubmit', openSubCnt ? String(openSubCnt) : '')}
+              ${navBtn('checkin', openQr ? '●' : '')}
+            </div>
+            <div class="space-y-1">
+              <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-stone-400">Ban Chấp hành &amp; Admin</div>
+              ${navBtn('dashboard', '', !canBCH())}
+              ${navBtn('tasks', String(state.tasks.length), !canBCH())}
+              ${navBtn('evidenceReview', pendingCnt ? String(pendingCnt) : '', !canBCH())}
+              ${navBtn('members', String(state.members.length), !canBCH())}
+              ${navBtn('groups', String(state.groups.length), !canBCH())}
+              ${navBtn('duty', state.dutyLogs.length ? String(state.dutyLogs.length) : '', !canBCH())}
+            </div>
+            <div class="space-y-1">
+              <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-stone-400">Quản trị</div>
+              ${navBtn('audit', '', !isRootAdmin())}
+              ${navBtn('settings', '', !canAdmin())}
+            </div>
+          </div>
+          <div class="p-3 border-t border-warmborder dark:border-[#334155]">
+            ${canBCH() ? `
+              <div class="p-2.5 rounded-xl bg-medteal-soft dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-xs text-teal-800 dark:text-teal-300 truncate">${esc(state.session.actorName)}</div>
+                  <div class="text-[10px] text-teal-600/80 dark:text-teal-400">${roleLabel(state.session.role)}</div>
+                </div>
+                <button data-action="logout" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-teal-200 text-rose-600 font-bold text-[10px]">Thoát</button>
+              </div>
+            ` : `
+              <button data-action="open-login" class="touch-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-medteal to-unionblue text-white font-bold text-xs shadow-sm">🔐 Đăng nhập BCH / Admin</button>
+            `}
+          </div>`;
+      }
+
+      function renderChrome() {
+        const nav = buildNavHtml();
+        document.getElementById('desktop-sidebar').innerHTML = nav;
+        document.getElementById('mobile-drawer').innerHTML = nav;
+        const vm = VIEW_META[state.view] || VIEW_META.dashboard;
+        document.getElementById('header-page-title').textContent = `${vm.icon} ${vm.label}`;
+        document.getElementById('mobile-header-sub').textContent = canBCH() ? `${state.session.actorName} · ${roleLabel(state.session.role)}` : 'Chi đoàn Y2026C';
+        document.getElementById('role-chip').textContent = canBCH() ? `${state.session.actorName} · ${roleLabel(state.session.role)}` : 'Khách';
+        document.getElementById('dark-icon').innerHTML = state.dark
+          ? `<svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2"/></svg>`
+          : `<svg class="w-4 h-4 text-stone-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+        document.getElementById('header-auth-btn').innerHTML = canBCH()
+          ? `<button data-action="logout" class="touch-btn px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 text-xs font-bold">Thoát</button>`
+          : `<button data-action="open-login" class="touch-btn px-3 py-1.5 rounded-xl bg-gradient-to-r from-medteal to-unionblue text-white text-xs font-bold shadow-sm">Đăng nhập</button>`;
+
+        const bottomItems = [
+          { view: 'dashboard', label: 'Tổng quan', icon: '📊' },
+          { view: 'tasks', label: 'Nhiệm vụ', icon: '✅' },
+          { view: 'evidenceSubmit', label: 'Minh chứng', icon: '📤' },
+          { view: 'checkin', label: 'Check-in', icon: '📷' }
+        ];
+        document.getElementById('mobile-bottom-nav').innerHTML = bottomItems.map(x => {
+          const active = state.view === x.view || (x.view === 'tasks' && state.view === 'taskDetail');
+          return `<button data-action="nav" data-view="${x.view}" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold ${active ? 'text-medteal' : 'text-stone-500 dark:text-slate-400'}">
+            <span class="text-lg leading-none">${x.icon}</span><span>${x.label}</span>
+          </button>`;
+        }).join('') + `<button data-action="open-drawer" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-stone-500 dark:text-slate-400"><span class="text-lg leading-none">☰</span><span>Menu</span></button>`;
+      }
+
+      function renderAll() { renderChrome(); renderMain(); }
+
+      function renderMain() {
+        const el = document.getElementById('app-main');
+        if (state.dashChart) { try { state.dashChart.destroy(); } catch {} state.dashChart = null; }
+        if (state.dutyChart) { try { state.dutyChart.destroy(); } catch {} state.dutyChart = null; }
+        switch (state.view) {
+          case 'evidenceSubmit': el.innerHTML = viewEvidenceSubmit(); break;
+          case 'checkin': el.innerHTML = viewCheckin(); initQrCanvas(); break;
+          case 'dashboard': el.innerHTML = canBCH() ? viewDashboard() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); if (canBCH()) initDashChart(); break;
+          case 'tasks': el.innerHTML = canBCH() ? viewTasks() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); break;
+          case 'taskDetail': el.innerHTML = canBCH() ? viewTaskDetail() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); break;
+          case 'evidenceReview': el.innerHTML = canBCH() ? viewEvidenceReview() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); break;
+          case 'members': el.innerHTML = canBCH() ? viewMembers() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); break;
+          case 'groups': el.innerHTML = canBCH() ? viewGroups() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); break;
+          case 'duty': el.innerHTML = canBCH() ? viewDuty() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); if (canBCH()) initDutyChart(); break;
+          case 'audit': el.innerHTML = isRootAdmin() ? viewAudit() : viewLocked('Admin gốc', 'admin'); break;
+          case 'settings': el.innerHTML = canAdmin() ? viewSettings() : viewLocked('Admin gốc hoặc Admin ủy quyền', 'admin'); break;
+          default: el.innerHTML = viewEvidenceSubmit();
+        }
+      }
+
+      function viewLocked(reqText, preset = 'bch') {
+        return `<div class="max-w-md mx-auto mt-10 bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-8 text-center shadow-sm space-y-4 animate-fade">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-warmcoral-soft dark:bg-orange-950/40 text-warmcoral flex items-center justify-center text-2xl">🔒</div>
+          <h2 class="text-lg font-bold">Khu vực cần đăng nhập</h2>
+          <p class="text-xs sm:text-sm text-stone-500 dark:text-slate-400">Trang này yêu cầu quyền <strong>${esc(reqText)}</strong>.</p>
+          <button data-action="open-login" data-preset="${preset}" class="touch-btn px-5 py-2.5 rounded-xl bg-gradient-to-r from-medteal to-unionblue text-white font-bold text-sm shadow">🔐 Đăng nhập ngay</button>
+        </div>`;
+      }
+
+      // =======================================================================
+      // 9. VIEW: DASHBOARD
+      // =======================================================================
+      function viewDashboard() {
+        const activeTasks = state.tasks.filter(t => t.status !== 'closed');
+        const focusTask = activeTasks[0] || state.tasks[0] || null;
+        const pendingProof = getPendingProofs().length;
+        const avgPct = activeTasks.length ? Math.round(activeTasks.reduce((a, t) => a + getTaskProgress(t).pct, 0) / activeTasks.length) : 0;
+        const bchDuty = computeDutyStats('bch');
+        const dMax = bchDuty[0] || null;
+        const dMin = bchDuty[bchDuty.length - 1] || null;
+        const topWarn = state.members.filter(m => (m.warnings || []).length > 0).sort((a,b) => b.warnings.length - a.warnings.length).slice(0, 5);
+
+        return `<div class="space-y-5 animate-fade">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-4 shadow-sm">
+              <div class="text-xs text-stone-500 dark:text-slate-400">Tổng đoàn viên</div>
+              <div class="text-2xl sm:text-3xl font-bold mt-1">${state.members.length}</div>
+            </div>
+            <div data-action="nav" data-view="tasks" class="cursor-pointer bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] hover:border-medteal p-4 shadow-sm transition">
+              <div class="text-xs text-stone-500 dark:text-slate-400">Nhiệm vụ đang mở</div>
+              <div class="text-2xl sm:text-3xl font-bold text-medteal mt-1">${activeTasks.length}</div>
+            </div>
+            <div data-action="nav" data-view="evidenceReview" class="cursor-pointer bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] hover:border-warmcoral p-4 shadow-sm transition">
+              <div class="text-xs text-stone-500 dark:text-slate-400">Minh chứng chờ duyệt</div>
+              <div class="text-2xl sm:text-3xl font-bold ${pendingProof ? 'text-warmcoral' : ''} mt-1">${pendingProof}</div>
+            </div>
+            <div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-4 shadow-sm">
+              <div class="text-xs text-stone-500 dark:text-slate-400">Tiến độ trung bình</div>
+              <div class="text-2xl sm:text-3xl font-bold text-unionblue mt-1">${avgPct}%</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button data-action="nav" data-view="tasks" class="touch-btn px-4 py-2.5 rounded-xl bg-medteal hover:bg-medteal-hover text-white text-xs sm:text-sm font-bold shadow-sm">✅ Mở danh sách Nhiệm vụ</button>
+            ${canAdmin() ? `
+              <button data-action="open-task-modal" class="touch-btn px-4 py-2.5 rounded-xl bg-unionblue text-white text-xs sm:text-sm font-bold shadow-sm">+ Tạo nhiệm vụ</button>
+              <button data-action="open-duty-modal" class="touch-btn px-4 py-2.5 rounded-xl bg-warmcoral text-white text-xs sm:text-sm font-bold shadow-sm">+ Ghi ca trực</button>
+            ` : ''}
+          </div>
+
+          <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="font-bold text-base">So sánh tiến độ ${state.groups.length} nhóm BCH</h2>
+                <p class="text-xs text-stone-500 dark:text-slate-400">${focusTask ? `Nhiệm vụ: <strong>${esc(focusTask.title)}</strong>` : 'Chưa có nhiệm vụ'}</p>
+              </div>
+              ${focusTask ? `<button data-action="open-task-detail" data-id="${focusTask.id}" class="text-xs font-bold text-medteal hover:underline">Làm nhiệm vụ này →</button>` : ''}
+            </div>
+            ${focusTask ? `<div class="h-64 relative"><canvas id="dash-chart"></canvas></div>` : `<div class="py-8 text-center text-xs text-stone-400">Chưa có nhiệm vụ.</div>`}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-5 shadow-sm space-y-2">
+              <h3 class="font-bold text-sm">📌 Nhiệm vụ đang mở</h3>
+              ${activeTasks.slice(0, 6).map(t => {
+                const p = getTaskProgress(t);
+                return `<button data-action="open-task-detail" data-id="${t.id}" class="w-full text-left p-3 rounded-xl bg-warmbg dark:bg-slate-900 border border-warmborder dark:border-[#334155] hover:border-medteal flex items-center justify-between gap-2 text-xs transition">
+                  <span class="font-semibold truncate">${esc(t.title)}</span>
+                  <span class="font-bold text-medteal shrink-0">${p.pct}%</span>
+                </button>`;
+              }).join('') || `<div class="text-xs text-stone-400 py-4 text-center">Không có nhiệm vụ nào đang mở.</div>`}
+            </div>
+            <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-5 shadow-sm">
+              <h3 class="font-bold text-sm mb-3">⚠️ Top bị nhắc nhở nhiều nhất</h3>
+              ${topWarn.length ? topWarn.map(m => `<button data-action="open-member" data-stt="${m.stt}" class="w-full py-2 flex items-center justify-between border-b last:border-0 border-warmborder dark:border-[#334155] text-xs"><span><strong>#${m.stt}</strong> ${esc(m.name)}</span><span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 font-bold">${m.warnings.length} lần</span></button>`).join('') : `<div class="text-xs text-stone-400 py-4 text-center">Chưa có nhắc nhở nào.</div>`}
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2"><span class="text-lg">🏅</span><h3 class="font-bold text-sm">Công lao BCH (${state.dutyLogs.length} ca trực)</h3></div>
+              <div class="text-xs text-stone-500 dark:text-slate-400">
+                ${dMax ? `Nhiều nhất: <strong class="text-medteal">${esc(dMax.name)} (${fmtNum(dMax.totalCredit)} công)</strong>` : ''}
+                ${dMin ? ` · Ít nhất: <strong class="text-warmcoral">${esc(dMin.name)} (${fmtNum(dMin.totalCredit)} công)</strong>` : ''}
+              </div>
+            </div>
+            <button data-action="nav" data-view="duty" class="touch-btn px-4 py-2 rounded-xl bg-medteal text-white font-bold text-xs shrink-0">Xem bảng công →</button>
+          </div>
+        </div>`;
+      }
+
+      function initDashChart() {
+        const c = document.getElementById('dash-chart');
+        if (!c || typeof Chart === 'undefined') return;
+        const focusTask = state.tasks.find(t => t.status !== 'closed') || state.tasks[0];
+        if (!focusTask) return;
+        const labels = state.groups.map(g => g.name.split(' ').slice(-2).join(' '));
+        const vals = state.groups.map(g => getTaskProgress(focusTask, g).pct);
+        state.dashChart = new Chart(c.getContext('2d'), {
+          type: 'bar',
+          data: { labels, datasets: [{ data: vals, backgroundColor: vals.map(v => v >= 80 ? '#0d9488' : v >= 50 ? '#1d4ed8' : '#f97316'), borderRadius: 8 }] },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, max: 100, ticks: { color: state.dark ? '#94a3b8' : '#57534e', callback: v => v + '%' } },
+              x: { ticks: { color: state.dark ? '#cbd5e1' : '#292524', font: { size: 11, weight: '600' } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // =======================================================================
+      // 10. VIEW: TASKS LIST & TASK DETAIL (CRITICAL BCH FLOW)
+      // =======================================================================
+      function proofModeBadge(m) {
+        if (m === 'required') return 'Bắt buộc minh chứng';
+        if (m === 'optional') return 'Tùy chọn nộp web';
+        return 'Chỉ BCH tích';
+      }
+
+      function viewTasks() {
+        return `<div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold">✅ Danh sách Nhiệm vụ (${state.tasks.length})</h2>
+              <p class="text-xs text-stone-500 dark:text-slate-400">Bấm vào nhiệm vụ bất kỳ hoặc nút <strong>Làm nhiệm vụ / Điểm danh</strong> để tích hoàn thành và ghi chú.</p>
+            </div>
+            ${canAdmin() ? `<button data-action="open-task-modal" class="touch-btn px-4 py-2.5 rounded-xl bg-medteal hover:bg-medteal-hover text-white text-xs sm:text-sm font-bold shadow-sm">+ Tạo nhiệm vụ</button>` : ''}
+          </div>
+
+          ${!state.tasks.length ? `<div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-10 text-center space-y-3"><div class="text-3xl">📋</div><div class="text-sm text-stone-500">Chưa có nhiệm vụ nào.</div></div>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${state.tasks.map(t => {
+                const p = getTaskProgress(t);
+                const closed = t.status === 'closed';
+                return `<div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] hover:border-medteal p-4 sm:p-5 shadow-sm transition flex flex-col justify-between gap-3">
+                  <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                      <div class="flex flex-wrap gap-1.5">
+                        <span class="px-2 py-0.5 rounded-lg bg-medteal-soft dark:bg-teal-950/60 text-medteal-hover dark:text-teal-300 text-[10px] font-bold">${esc(t.category || 'Khác')}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-unionblue-soft dark:bg-blue-950/60 text-unionblue dark:text-blue-300 text-[10px] font-bold">${t.type === 'split' ? 'Loại 1: Chia vai' : 'Loại 2: Chung'}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300 text-[10px] font-semibold">${proofModeBadge(t.proofMode)}</span>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${closed ? 'bg-stone-200 dark:bg-slate-700 text-stone-600' : 'bg-emerald-100 text-emerald-700'}">${closed ? 'Đã chốt' : 'Đang mở'}</span>
+                    </div>
+                    <button data-action="open-task-detail" data-id="${t.id}" class="text-left font-bold text-base hover:text-medteal transition block w-full">${esc(t.title)}</button>
+                    ${t.description ? `<p class="text-xs text-stone-500 dark:text-slate-400 line-clamp-2">${esc(t.description)}</p>` : ''}
+                    ${t.deadline ? `<div class="text-[11px] font-semibold text-warmcoral">⏰ Hạn: ${fmtDT(t.deadline)}</div>` : ''}
+                  </div>
+                  <div class="space-y-2 pt-2 border-t border-warmborder dark:border-[#334155]">
+                    <div class="flex justify-between text-xs font-bold">
+                      <span class="text-stone-500">✔ ${p.done} / ${Math.max(0, p.total - p.excused)} (${p.excused} phép)</span>
+                      <span class="text-medteal">${p.pct}%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-stone-100 dark:bg-slate-700 overflow-hidden"><div class="h-full bg-gradient-to-r from-medteal to-unionblue transition-all" style="width:${p.pct}%"></div></div>
+                    <div class="flex items-center gap-2 pt-1">
+                      <button data-action="open-task-detail" data-id="${t.id}" class="touch-btn flex-1 py-2 rounded-xl bg-medteal text-white text-xs font-bold hover:bg-medteal-hover transition">Làm nhiệm vụ / Điểm danh</button>
+                      <button data-action="open-nudge" data-id="${t.id}" class="touch-btn px-3 py-2 rounded-xl bg-warmcoral-soft dark:bg-orange-950/50 text-warmcoral text-xs font-bold" title="Danh sách đôn đốc">📢</button>
+                      ${canAdmin() ? `<button data-action="open-task-modal" data-id="${t.id}" class="touch-btn px-3 py-2 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-bold" title="Sửa">✏️</button>` : ''}
+                    </div>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>`}
+        </div>`;
+      }
+
+      function getActiveTask() {
+        if (!state.selectedTaskId && state.tasks.length) state.selectedTaskId = state.tasks[0].id;
+        return state.tasks.find(t => t.id === state.selectedTaskId) || null;
+      }
+
+      function getFilteredTaskMembers(task) {
+        const targetSet = new Set(getTaskTargetStts(task));
+        let grpFilter = null;
+        if (state.taskGroupMode === 'mine' && state.session.groupId) grpFilter = getGroupById(state.session.groupId);
+        else if (state.taskGroupMode !== 'all' && state.taskGroupMode !== 'mine') grpFilter = getGroupById(state.taskGroupMode);
+        const q = normVi(state.taskSearch);
+        const dup = getDupMap();
+        return state.members.filter(m => {
+          if (!targetSet.has(m.stt)) return false;
+          if (grpFilter && (m.stt < Number(grpFilter.start) || m.stt > Number(grpFilter.end))) return false;
+          const r = getRec(task, m.stt);
+          if (state.taskStatusFilter === 'done' && r.status !== 'done') return false;
+          if (state.taskStatusFilter === 'todo' && r.status !== 'todo') return false;
+          if (state.taskStatusFilter === 'excused' && r.status !== 'excused') return false;
+          if (state.taskStatusFilter === 'late' && !r.isLate) return false;
+          if (state.taskStatusFilter === 'dup' && !dup[m.stt]) return false;
+          if (q && !String(m.stt).includes(q) && !normVi(m.name).includes(q)) return false;
+          return true;
+        });
+      }
+
+      function buildTaskRowsHtml(task) {
+        const list = getFilteredTaskMembers(task);
+        const dup = getDupMap();
+        if (!list.length) return `<div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-8 text-center text-xs text-stone-400">Không có đoàn viên nào khớp bộ lọc.</div>`;
+        return list.map(m => {
+          const r = getRec(task, m.stt);
+          const g = getGroupForStt(m.stt);
+          const isChecked = state.bulkSelected.includes(m.stt);
+          const cardCls = r.status === 'done'
+            ? 'bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-900'
+            : r.status === 'excused'
+            ? 'bg-amber-50/75 dark:bg-amber-950/25 border-amber-200 dark:border-amber-900'
+            : 'bg-white dark:bg-[#1e293b] border-warmborder dark:border-[#334155]';
+          return `<div class="rounded-2xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${cardCls}">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <input type="checkbox" data-action="bulk-toggle" data-stt="${m.stt}" ${isChecked ? 'checked' : ''} class="mt-2.5 w-4 h-4 accent-medteal shrink-0 cursor-pointer" />
+              <span class="w-9 h-9 rounded-xl bg-stone-100 dark:bg-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${m.stt}</span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button data-action="open-member" data-stt="${m.stt}" class="font-bold text-sm hover:text-medteal text-left">${esc(m.name)}</button>
+                  ${dup[m.stt] ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Trùng tên</span>` : ''}
+                  ${r.isLate ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">Trễ</span>` : ''}
+                  ${r.proofStatus === 'pending' ? `<span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 text-[10px] font-bold">Chờ duyệt MC</span>` : ''}
+                </div>
+                <div class="text-[11px] text-stone-500 dark:text-slate-400">Phụ trách: ${esc(g?.name || 'Chưa phân')}${r.updatedBy ? ` · <em>${esc(r.updatedBy)}</em>` : ''}</div>
+                ${r.note ? `<div class="text-xs mt-1 px-2 py-0.5 rounded-lg bg-white/85 dark:bg-slate-900/70 border border-warmborder dark:border-[#334155] inline-block">📝 ${esc(r.note)}</div>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0 pl-6 sm:pl-0">
+              <button data-action="mark-status" data-id="${task.id}" data-stt="${m.stt}" data-status="todo" class="touch-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition ${r.status==='todo' ? 'bg-stone-700 text-white border-stone-700' : 'bg-white dark:bg-slate-900 border-warmborder dark:border-[#334155]'}">Chưa</button>
+              <button data-action="mark-status" data-id="${task.id}" data-stt="${m.stt}" data-status="done" class="touch-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition ${r.status==='done' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-slate-900 border-warmborder dark:border-[#334155]'}">✔ Xong</button>
+              <button data-action="mark-status" data-id="${task.id}" data-stt="${m.stt}" data-status="excused" class="touch-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition ${r.status==='excused' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-slate-900 border-warmborder dark:border-[#334155]'}">🩺 Phép</button>
+              <button data-action="open-task-note" data-id="${task.id}" data-stt="${m.stt}" class="touch-btn px-2.5 py-1.5 rounded-xl text-xs border border-warmborder dark:border-[#334155] bg-white dark:bg-slate-900" title="Ghi chú">📝</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function viewTaskDetail() {
+        const t = getActiveTask();
+        if (!t) return viewTasks();
+        const p = getTaskProgress(t);
+        const myGroup = state.session.groupId ? getGroupById(state.session.groupId) : null;
+        const proofCount = Object.values(t.records || {}).filter(r => r && r.proofMediaId && state.mediaStore[r.proofMediaId]).length;
+
+        return `<div class="space-y-4 animate-fade">
+          <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button data-action="nav" data-view="tasks" class="text-xs sm:text-sm font-bold text-medteal hover:underline">← Danh sách nhiệm vụ</button>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-action="open-nudge" data-id="${t.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-warmcoral text-white text-xs font-bold">📢 DS đôn đốc</button>
+                <button data-action="export-task-xlsx" data-id="${t.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-unionblue text-white text-xs font-bold">📥 Xuất Excel</button>
+                ${canAdmin() ? `
+                  <button data-action="open-task-modal" data-id="${t.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-slate-700 text-xs font-bold">✏️ Sửa</button>
+                  <button data-action="open-clean-task" data-id="${t.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🏁 Chốt &amp; Dọn ảnh (${proofCount})</button>
+                  <button data-action="confirm-del-task" data-id="${t.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">🗑</button>
+                ` : ''}
+              </div>
+            </div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold">${esc(t.title)}</h2>
+              ${t.description ? `<p class="text-xs text-stone-500 dark:text-slate-400 mt-0.5">${esc(t.description)}</p>` : ''}
+            </div>
+            <div id="td-summary" class="flex flex-wrap items-center gap-3 text-xs font-bold">
+              <span class="text-emerald-600">✔ Hoàn thành: ${p.done}</span>
+              <span class="text-amber-600">🩺 Có phép: ${p.excused}</span>
+              <span class="text-stone-500">⏳ Chưa làm: ${p.todo}</span>
+              ${p.late ? `<span class="text-rose-600">⚡ Trễ: ${p.late}</span>` : ''}
+              <span class="ml-auto text-medteal">${p.pct}%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-stone-100 dark:bg-slate-700 overflow-hidden"><div id="td-bar" class="h-full bg-gradient-to-r from-medteal to-unionblue transition-all" style="width:${p.pct}%"></div></div>
+          </div>
+
+          <!-- Group Switcher + Search + Status Filters -->
+          <div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-3 space-y-2.5 shadow-sm">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${myGroup ? `<button data-action="td-group" data-val="mine" class="touch-btn px-3 py-1.5 rounded-xl text-xs font-bold border ${state.taskGroupMode==='mine' ? 'bg-medteal text-white border-medteal' : 'bg-warmbg dark:bg-slate-900 border-warmborder dark:border-[#334155]'}">Nhóm của tôi (${myGroup.start}–${myGroup.end})</button>` : ''}
+              <button data-action="td-group" data-val="all" class="touch-btn px-3 py-1.5 rounded-xl text-xs font-bold border ${state.taskGroupMode==='all' ? 'bg-stone-800 text-white border-stone-800' : 'bg-warmbg dark:bg-slate-900 border-warmborder dark:border-[#334155]'}">Toàn lớp (${state.members.length})</button>
+              <select id="td-group-sel" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900">
+                <option value="all" ${state.taskGroupMode==='all'?'selected':''}>-- Chọn nhóm BCH khác --</option>
+                ${state.groups.map(g => `<option value="${g.id}" ${state.taskGroupMode===g.id?'selected':''}>${esc(g.name)} (${g.start}–${g.end})</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="td-search" type="text" value="${esc(state.taskSearch)}" placeholder="Tìm STT hoặc tên không dấu..." class="px-3.5 py-2 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medteal" />
+              <div class="flex flex-wrap gap-1">
+                ${[['all','Tất cả'],['todo','Chưa làm'],['done','Xong'],['excused','Phép'],['late','Trễ'],['dup','Trùng tên']].map(([k,l]) => `<button data-action="td-filter" data-val="${k}" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${state.taskStatusFilter===k ? 'bg-unionblue text-white border-unionblue' : 'bg-warmbg dark:bg-slate-900 border-warmborder dark:border-[#334155]'}">${l}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Bulk Action Bar -->
+          <div class="bg-medteal-soft/80 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-teal-900 dark:text-teal-200" id="bulk-info">${state.bulkSelected.length ? `Đã chọn ${state.bulkSelected.length} bạn` : 'Đánh dấu hàng loạt cho tất cả đang lọc:'}</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-action="bulk-mark" data-id="${t.id}" data-status="done" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">✔ Tất cả Hoàn thành</button>
+              <button data-action="bulk-mark" data-id="${t.id}" data-status="excused" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-white font-bold">🩺 Có phép</button>
+              <button data-action="bulk-mark" data-id="${t.id}" data-status="todo" class="px-2.5 py-1.5 rounded-lg bg-stone-600 text-white font-bold">Chưa làm</button>
+              ${state.bulkSelected.length ? `<button data-action="bulk-clear" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold bg-white dark:bg-slate-800">Bỏ chọn</button>` : ''}
+            </div>
+          </div>
+
+          <div id="td-rows" class="space-y-2">${buildTaskRowsHtml(t)}</div>
+        </div>`;
+      }
+
+      function refreshTaskDetailLive(t) {
+        const p = getTaskProgress(t);
+        const rowsEl = document.getElementById('td-rows');
+        const barEl = document.getElementById('td-bar');
+        const sumEl = document.getElementById('td-summary');
+        const bulkEl = document.getElementById('bulk-info');
+        if (rowsEl) rowsEl.innerHTML = buildTaskRowsHtml(t);
+        if (barEl) barEl.style.width = `${p.pct}%`;
+        if (sumEl) sumEl.innerHTML = `<span class="text-emerald-600">✔ Hoàn thành: ${p.done}</span><span class="text-amber-600">🩺 Có phép: ${p.excused}</span><span class="text-stone-500">⏳ Chưa làm: ${p.todo}</span>${p.late ? `<span class="text-rose-600">⚡ Trễ: ${p.late}</span>` : ''}<span class="ml-auto text-medteal">${p.pct}%</span>`;
+        if (bulkEl) bulkEl.textContent = state.bulkSelected.length ? `Đã chọn ${state.bulkSelected.length} bạn` : 'Đánh dấu hàng loạt cho tất cả đang lọc:';
+      }
+
+      // =======================================================================
+      // 11. VIEW: EVIDENCE SUBMIT (PUBLIC) & EVIDENCE REVIEW (BCH)
+      // =======================================================================
+      function viewEvidenceSubmit() {
+        const openTasks = state.tasks.filter(t => t.status !== 'closed' && t.proofMode !== 'manual');
+        const selM = state.subStt ? getMember(state.subStt) : null;
+        const dup = getDupMap();
+        return `<div class="max-w-xl mx-auto space-y-4 animate-fade">
+          <div class="rounded-3xl bg-gradient-to-br from-medteal to-unionblue text-white p-5 sm:p-6 shadow-md">
+            <div class="text-xs font-semibold opacity-90 mb-1">🩺 Chi đoàn Y2026C</div>
+            <h2 class="text-xl sm:text-2xl font-bold">Nộp minh chứng hoạt động</h2>
+            <p class="text-xs sm:text-sm text-teal-50/90 mt-1">Không cần đăng nhập. Ảnh tải lên được tự động nén nhẹ.</p>
+          </div>
+          <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-5 shadow-sm space-y-4">
+            ${!openTasks.length ? `<div class="py-8 text-center text-sm text-stone-400">Hiện chưa có nhiệm vụ nào mở cổng nộp minh chứng trên web.<br/><span class="text-xs">(Các nhiệm vụ thông thường do BCH tích trực tiếp.)</span></div>` : `
+              <div>
+                <label class="block text-xs font-bold mb-1">1. Chọn nhiệm vụ</label>
+                <select id="sub-task-sel" class="w-full px-3.5 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm font-semibold">
+                  ${openTasks.map(t => `<option value="${t.id}" ${state.subTaskId===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">2. Tìm STT hoặc Họ tên (gõ không dấu)</label>
+                <input id="sub-search" type="text" value="${esc(state.subQuery)}" placeholder="Ví dụ: 125 hoặc Hoa Phat..." class="w-full px-3.5 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medteal" />
+                <div id="sub-results" class="mt-1 rounded-xl overflow-hidden border border-warmborder dark:border-[#334155] empty:hidden"></div>
+                ${selM ? `<div class="mt-2 p-3 rounded-2xl bg-medteal-soft dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 flex items-center justify-between text-xs"><span class="font-bold">STT ${selM.stt} — ${esc(selM.name)} ${dup[selM.stt] ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Trùng tên</span>` : ''}</span><button data-action="sub-clear-m" class="underline font-bold text-medteal">Đổi</button></div>` : ''}
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">3. Tải ảnh minh chứng (tự động nén ~100 KB)</label>
+                <label class="block border-2 border-dashed border-teal-300 dark:border-teal-800 rounded-2xl p-4 text-center cursor-pointer hover:bg-medteal-soft/50 transition">
+                  <input id="sub-file" type="file" accept="image/*" class="hidden" />
+                  ${state.subImg ? `<img src="${state.subImg}" class="max-h-44 mx-auto rounded-xl shadow mb-2"/><div class="text-xs font-bold text-medteal">Đã nén: ${fmtBytes(state.subOrigBytes)} → ${fmtBytes(state.subImgBytes)}</div>` : `<div class="text-sm font-semibold text-medteal">📷 Chạm để chọn ảnh hoặc chụp màn hình</div>`}
+                </label>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">4. Hoặc dán link Google Drive / Ảnh</label>
+                <input id="sub-link" type="url" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">5. Ghi chú thêm (tùy chọn)</label>
+                <input id="sub-note" type="text" placeholder="Ghi chú ngắn..." class="w-full px-3.5 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm" />
+              </div>
+              <button data-action="sub-confirm" class="touch-btn w-full py-3 rounded-2xl bg-gradient-to-r from-medteal to-unionblue text-white font-bold text-sm shadow">Gửi minh chứng</button>
+            `}
+          </div>
+        </div>`;
+      }
+
+      function viewEvidenceReview() {
+        const list = [];
+        state.tasks.forEach(t => {
+          if (state.reviewTaskFilter !== 'all' && t.id !== state.reviewTaskFilter) return;
+          Object.keys(t.records || {}).forEach(k => {
+            const r = t.records[k];
+            if (!r || !r.proofStatus) return;
+            if (state.reviewStatusFilter !== 'all' && r.proofStatus !== state.reviewStatusFilter) return;
+            list.push({ task: t, stt: Number(k), rec: r });
+          });
+        });
+        list.sort((a, b) => (b.rec.proofAt || 0) - (a.rec.proofAt || 0));
+
+        return `<div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xl font-bold">🔍 Duyệt minh chứng</h2>
+            <div class="flex gap-2">
+              <select id="rev-task-sel" class="px-3 py-1.5 rounded-xl border border-warmborder dark:border-[#334155] bg-white dark:bg-[#1e293b] text-xs font-bold">
+                <option value="all">Tất cả nhiệm vụ</option>
+                ${state.tasks.map(t => `<option value="${t.id}" ${state.reviewTaskFilter===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}
+              </select>
+              <select id="rev-status-sel" class="px-3 py-1.5 rounded-xl border border-warmborder dark:border-[#334155] bg-white dark:bg-[#1e293b] text-xs font-bold">
+                <option value="pending" ${state.reviewStatusFilter==='pending'?'selected':''}>Chờ duyệt</option>
+                <option value="approved" ${state.reviewStatusFilter==='approved'?'selected':''}>Đã duyệt</option>
+                <option value="rejected" ${state.reviewStatusFilter==='rejected'?'selected':''}>Đã từ chối</option>
+                <option value="all" ${state.reviewStatusFilter==='all'?'selected':''}>Tất cả</option>
+              </select>
+            </div>
+          </div>
+          ${!list.length ? `<div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-10 text-center text-sm text-stone-400">Không có minh chứng nào khớp bộ lọc.</div>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${list.map(({ task, stt, rec }) => {
+                const m = getMember(stt);
+                const img = rec.proofMediaId ? state.mediaStore[rec.proofMediaId] : null;
+                return `<div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4 shadow-sm space-y-2.5">
+                  <div class="flex justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-bold text-medteal">${esc(task.title)}</div>
+                      <div class="font-bold text-sm">#${stt} ${esc(m?.name || '')}</div>
+                      <div class="text-[11px] text-stone-400">${fmtDT(rec.proofAt)}</div>
+                    </div>
+                    <span class="px-2 py-0.5 h-fit rounded-lg text-[10px] font-bold ${rec.proofStatus==='approved'?'bg-emerald-100 text-emerald-700':rec.proofStatus==='rejected'?'bg-rose-100 text-rose-700':'bg-amber-100 text-amber-800'}">${rec.proofStatus==='approved'?'Đã duyệt':rec.proofStatus==='rejected'?'Đã hủy':'Chờ duyệt'}</span>
+                  </div>
+                  ${img ? `<img data-action="lightbox" data-src="${img}" data-cap="#${stt} ${esc(m?.name || '')}" src="${img}" class="w-full h-44 object-cover rounded-2xl cursor-zoom-in border"/>` : ''}
+                  ${rec.proofLink && validUrl(rec.proofLink) ? `<a href="${esc(rec.proofLink)}" target="_blank" rel="noopener" class="block p-2 rounded-xl bg-unionblue-soft text-unionblue text-xs font-bold truncate underline">🔗 Mở link Google Drive</a>` : ''}
+                  ${rec.note ? `<div class="text-xs bg-warmbg dark:bg-slate-900 p-2 rounded-xl">💬 ${esc(rec.note)}</div>` : ''}
+                  ${rec.proofReason ? `<div class="text-xs text-rose-600 font-semibold flex items-center justify-between gap-2"><span>Lý do hủy: ${esc(rec.proofReason)}</span><button data-action="copy-str" data-str="Thông báo minh chứng chưa đạt: ${esc(task.title)} — STT ${stt} ${esc(m?.name||'')}. Lý do: ${esc(rec.proofReason)}. Bạn vui lòng nộp lại nhé." class="px-2 py-1 rounded-lg border text-[10px] shrink-0">Copy báo hủy</button></div>` : ''}
+                  ${rec.proofStatus === 'pending' ? `<div class="grid grid-cols-2 gap-2 pt-1">
+                    <button data-action="proof-approve" data-id="${task.id}" data-stt="${stt}" class="touch-btn py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">✔ Duyệt</button>
+                    <button data-action="proof-reject" data-id="${task.id}" data-stt="${stt}" class="touch-btn py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">✖ Hủy &amp; Xóa ảnh</button>
+                  </div>` : ''}
+                </div>`;
+              }).join('')}
+            </div>`}
+        </div>`;
+      }
+
+      // =======================================================================
+      // 12. VIEW: QR CHECK-IN (TYPE A)
+      // =======================================================================
+      function viewCheckin() {
+        const openSess = state.checkins.filter(c => c.open);
+        const active = state.checkins.find(c => c.id === state.qrSessionId) || openSess[0] || state.checkins[0] || null;
+        if (active && state.qrSessionId !== active.id) state.qrSessionId = active.id;
+        const selM = state.qrStt ? getMember(state.qrStt) : null;
+        const dup = getDupMap();
+
+        return `<div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold">📷 Check-in QR Họp Chi đoàn</h2>
+              <p class="text-xs text-stone-500 dark:text-slate-400">Hỗ trợ chụp camera trực tiếp và chọn ảnh từ thư viện.</p>
+            </div>
+            ${canBCH() ? `<div class="flex items-center gap-1.5">
+              <button data-action="qr-mode" data-val="form" class="touch-btn px-3 py-1.5 rounded-xl text-xs font-bold ${state.qrMode==='form'?'bg-medteal text-white':'bg-stone-100 dark:bg-slate-700'}">Check-in</button>
+              <button data-action="qr-mode" data-val="manage" class="touch-btn px-3 py-1.5 rounded-xl text-xs font-bold ${state.qrMode==='manage'?'bg-medteal text-white':'bg-stone-100 dark:bg-slate-700'}">Quản lý BCH</button>
+              <button data-action="open-qr-create" class="touch-btn px-3.5 py-1.5 rounded-xl bg-unionblue text-white text-xs font-bold">+ Mở buổi họp</button>
+            </div>` : ''}
+          </div>
+
+          ${(state.qrMode === 'form' || !canBCH()) ? `
+            <div class="max-w-xl mx-auto bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-5 shadow-sm space-y-4">
+              ${!openSess.length ? `<div class="py-8 text-center text-sm text-stone-400">Hiện chưa có buổi họp nào mở điểm danh QR.</div>` : `
+                <select id="qr-sess-sel" class="w-full px-3.5 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm font-bold">
+                  ${openSess.map(s => `<option value="${s.id}" ${active?.id===s.id?'selected':''}>${esc(s.title)}</option>`).join('')}
+                </select>
+                <div>
+                  <input id="qr-search" type="text" value="${esc(state.qrQuery)}" placeholder="Tìm STT hoặc tên không dấu..." class="w-full px-3.5 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medteal" />
+                  <div id="qr-results" class="mt-1 rounded-xl overflow-hidden border border-warmborder dark:border-[#334155] empty:hidden"></div>
+                  ${selM ? `<div class="mt-2 p-2.5 rounded-xl bg-medteal-soft dark:bg-teal-950/40 text-xs font-bold flex justify-between items-center"><span>STT ${selM.stt} — ${esc(selM.name)} ${dup[selM.stt]?'<span class="px-1 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Trùng tên</span>':''}</span><button data-action="qr-clear-m" class="underline text-medteal">Đổi</button></div>` : ''}
+                </div>
+                <input id="qr-pin" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập mã PIN 4 số..." class="w-full px-3.5 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-center text-lg font-bold tracking-widest" />
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="touch-btn py-2.5 rounded-xl bg-medteal-soft dark:bg-teal-950/50 border border-teal-200 text-medteal-hover dark:text-teal-300 text-xs font-bold text-center cursor-pointer">📸 Chụp camera<input id="qr-file-cam" type="file" accept="image/*" capture="user" class="hidden" /></label>
+                  <label class="touch-btn py-2.5 rounded-xl bg-unionblue-soft dark:bg-blue-950/50 border border-blue-200 text-unionblue dark:text-blue-300 text-xs font-bold text-center cursor-pointer">🖼️ Chọn thư viện<input id="qr-file-gal" type="file" accept="image/*" class="hidden" /></label>
+                </div>
+                ${state.qrImg ? `<div class="text-center"><img src="${state.qrImg}" class="max-h-36 mx-auto rounded-xl shadow"/><div class="text-[11px] text-medteal mt-1">Đã nén ~${fmtBytes(state.qrImgBytes)}</div></div>` : ''}
+                <button data-action="qr-submit" class="touch-btn w-full py-3 rounded-2xl bg-gradient-to-r from-medteal to-unionblue text-white font-bold text-sm shadow">✔ Xác nhận Điểm danh</button>
+              `}
+            </div>
+          ` : `
+            ${!active ? `<div class="bg-white dark:bg-[#1e293b] rounded-3xl p-8 text-center text-sm text-stone-400">Chưa có phiên điểm danh.</div>` : `
+              <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div class="md:col-span-7 space-y-3">
+                  <select id="qr-manage-sel" class="w-full px-3 py-2 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm font-bold">
+                    ${state.checkins.map(s => `<option value="${s.id}" ${active.id===s.id?'selected':''}>${esc(s.title)} (${s.open?'Đang mở':'Đã đóng'})</option>`).join('')}
+                  </select>
+                  <div class="flex flex-wrap gap-3">
+                    <div class="px-4 py-2 rounded-2xl bg-medteal-soft dark:bg-teal-950/60 border border-teal-200"><div class="text-[10px] font-bold">MÃ PIN</div><div class="text-2xl font-bold tracking-widest text-medteal-hover dark:text-teal-300">${esc(active.pin)}</div></div>
+                    <div class="px-4 py-2 rounded-2xl bg-unionblue-soft dark:bg-blue-950/60 border border-blue-200"><div class="text-[10px] font-bold">CÓ MẶT</div><div class="text-2xl font-bold text-unionblue dark:text-blue-300">${(active.attendees||[]).length}/${state.members.length}</div></div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button data-action="qr-project" data-id="${active.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">🖥️ Chiếu QR lớn</button>
+                    <button data-action="export-qr" data-id="${active.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-unionblue text-white text-xs font-bold">📥 Xuất Excel</button>
+                    <button data-action="qr-toggle" data-id="${active.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-warmcoral text-white text-xs font-bold">${active.open?'Đóng phiên':'Mở lại'}</button>
+                    <button data-action="qr-clean-modal" data-id="${active.id}" class="touch-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🧹 Dọn ảnh</button>
+                  </div>
+                </div>
+                <div class="md:col-span-5 flex flex-col items-center"><div id="qr-canvas-box" class="bg-white p-3 rounded-2xl shadow"></div></div>
+              </div>
+              <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4">
+                <h3 class="font-bold text-sm mb-2">Đã điểm danh (${(active.attendees||[]).length})</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  ${(active.attendees||[]).map(a => {
+                    const img = state.mediaStore[`qr_${active.id}_${a.stt}`];
+                    return `<div class="p-2.5 rounded-xl bg-warmbg dark:bg-slate-900 border border-warmborder dark:border-[#334155] flex items-center gap-2.5">
+                      ${img ? `<img data-action="lightbox" data-src="${img}" data-cap="#${a.stt} ${esc(a.name)}" src="${img}" class="w-11 h-11 rounded-lg object-cover cursor-zoom-in shrink-0"/>` : `<span class="w-11 h-11 rounded-lg bg-medteal-soft text-medteal font-bold text-xs flex items-center justify-center shrink-0">#${a.stt}</span>`}
+                      <div class="min-w-0 text-xs flex-1"><div class="font-bold truncate">#${a.stt} ${esc(a.name)}</div><div class="text-[10px] text-stone-400">${fmtDT(a.at)}</div></div>
+                    </div>`;
+                  }).join('') || '<div class="col-span-full text-xs text-stone-400 py-4 text-center">Chưa có ai check-in.</div>'}
+                </div>
+              </div>`}
+          `}
+        </div>`;
+      }
+
+      function initQrCanvas() {
+        const box = document.getElementById('qr-canvas-box');
+        if (!box || typeof QRCode === 'undefined') return;
+        box.innerHTML = '';
+        const active = state.checkins.find(c => c.id === state.qrSessionId) || state.checkins[0];
+        if (!active) return;
+        new QRCode(box, { text: `${location.href.split('#')[0].split('?')[0]}?checkin=${active.id}`, width: 156, height: 156 });
+      }
+
+      // =======================================================================
+      // 13. VIEW: MEMBERS (191)
+      // =======================================================================
+      function buildMembersHtml() {
+        const q = normVi(state.memberSearch);
+        const dup = getDupMap();
+        const grp = state.memberGroup !== 'all' ? getGroupById(state.memberGroup) : null;
+        const list = state.members.filter(m => {
+          if (grp && (m.stt < Number(grp.start) || m.stt > Number(grp.end))) return false;
+          if (state.memberUnion !== 'all' && (m.unionStatus || 'unknown') !== state.memberUnion) return false;
+          if (state.memberSpecial === 'dup' && !dup[m.stt]) return false;
+          if (state.memberSpecial === 'warn' && !(m.warnings || []).length) return false;
+          if (q && !normVi(`${m.stt} ${m.name} ${m.studentId || ''} ${m.phone || ''}`).includes(q)) return false;
+          return true;
+        });
+        if (!list.length) return `<div class="col-span-full text-center text-xs text-stone-400 py-8">Không tìm thấy đoàn viên nào.</div>`;
+        return list.map(m => {
+          const g = getGroupForStt(m.stt);
+          const wc = (m.warnings || []).length;
+          return `<div data-action="open-member" data-stt="${m.stt}" class="cursor-pointer bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-3 hover:border-medteal shadow-sm flex items-start gap-2.5 transition">
+            <span class="w-9 h-9 rounded-xl bg-medteal-soft dark:bg-teal-950/60 text-medteal-hover dark:text-teal-300 font-bold text-xs flex items-center justify-center shrink-0">${m.stt}</span>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm truncate">${esc(m.name)}</div>
+              <div class="text-[11px] text-stone-500 truncate">${esc(g?.name || 'Chưa phân')}</div>
+              <div class="flex flex-wrap gap-1 mt-1">
+                ${m.unionStatus==='joined' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">Đã kết nạp</span>` : ''}
+                ${m.unionStatus==='not_joined' ? `<span class="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 text-[10px] font-bold">Chưa kết nạp</span>` : ''}
+                ${dup[m.stt] ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Trùng tên</span>` : ''}
+                ${wc ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">🚨 ${wc}</span>` : ''}
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function viewMembers() {
+        return `<div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold">👥 Đoàn viên Y2026C (${state.members.length})</h2>
+              <p class="text-xs text-stone-500 dark:text-slate-400">Chạm từng bạn để xem hồ sơ mở rộng và lịch sử nhắc nhở.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-action="export-members" data-mode="all" class="touch-btn px-3 py-2 rounded-xl bg-unionblue text-white text-xs font-bold">📥 Xuất Excel DS</button>
+              <button data-action="export-members" data-mode="not_joined" class="touch-btn px-3 py-2 rounded-xl bg-stone-100 dark:bg-slate-700 text-xs font-bold">Chưa kết nạp</button>
+              <button data-action="export-semester" class="touch-btn px-3 py-2 rounded-xl bg-medteal text-white text-xs font-bold">📊 Tổng kết HK</button>
+              ${canAdmin() ? `<button data-action="open-import" class="touch-btn px-3 py-2 rounded-xl bg-warmcoral text-white text-xs font-bold">📤 Nhập Excel/CSV</button>` : ''}
+            </div>
+          </div>
+          <div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 shadow-sm">
+            <input id="mem-search" type="text" value="${esc(state.memberSearch)}" placeholder="Tìm STT, tên không dấu, MSSV..." class="px-3.5 py-2 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medteal" />
+            <select id="mem-grp" class="px-3 py-2 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm">
+              <option value="all">Tất cả nhóm BCH</option>
+              ${state.groups.map(g => `<option value="${g.id}" ${state.memberGroup===g.id?'selected':''}>${esc(g.name)} (${g.start}–${g.end})</option>`).join('')}
+            </select>
+            <select id="mem-union" class="px-3 py-2 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm">
+              <option value="all">Mọi trạng thái kết nạp</option>
+              <option value="joined" ${state.memberUnion==='joined'?'selected':''}>Đã kết nạp</option>
+              <option value="not_joined" ${state.memberUnion==='not_joined'?'selected':''}>Chưa kết nạp</option>
+              <option value="unknown" ${state.memberUnion==='unknown'?'selected':''}>Chưa rõ</option>
+            </select>
+            <select id="mem-spec" class="px-3 py-2 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm">
+              <option value="all">Lọc đặc thù</option>
+              <option value="dup" ${state.memberSpecial==='dup'?'selected':''}>⚠ Trùng tên (2 chữ cuối)</option>
+              <option value="warn" ${state.memberSpecial==='warn'?'selected':''}>🚨 Có nhắc nhở</option>
+            </select>
+          </div>
+          <div id="mem-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${buildMembersHtml()}</div>
+        </div>`;
+      }
+
+      // =======================================================================
+      // 14. VIEW: GROUPS (PHÂN CÔNG BCH — 9 NHÓM)
+      // =======================================================================
+      function viewGroups() {
+        const list = canAdmin() ? (state.groupsDraft || state.groups) : state.groups;
+        const owners = {};
+        state.members.forEach(m => { owners[m.stt] = []; });
+        list.forEach((g, idx) => { for (let i = Number(g.start); i <= Number(g.end); i++) if (owners[i]) owners[i].push(idx); });
+        const missing = [], overlapped = [];
+        Object.keys(owners).forEach(s => { if (!owners[s].length) missing.push(Number(s)); else if (owners[s].length > 1) overlapped.push(Number(s)); });
+
+        return `<div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold">🧭 Phân công BCH (${list.length} nhóm)</h2>
+              <p class="text-xs text-stone-500 dark:text-slate-400">Hiển thị STT bản thân &amp; người quản lý tương ứng. ${canAdmin() ? 'Admin có thể chỉnh sửa dải STT và nhân sự.' : 'Chế độ xem dành cho BCH.'}</p>
+            </div>
+            ${canAdmin() ? `<div class="flex flex-wrap gap-1.5">
+              <button data-action="grp-add" class="touch-btn px-3 py-2 rounded-xl bg-unionblue text-white text-xs font-bold">+ Thêm nhóm</button>
+              <button data-action="grp-auto" class="touch-btn px-3 py-2 rounded-xl bg-warmcoral text-white text-xs font-bold">⚡ Chia đều</button>
+              <button data-action="grp-save" class="touch-btn px-4 py-2 rounded-xl bg-medteal text-white text-xs font-bold shadow">💾 Lưu ${state.groupsDirty?'(*)':''}</button>
+            </div>` : ''}
+          </div>
+          <div class="p-3.5 rounded-2xl border text-xs font-bold ${!missing.length && !overlapped.length ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 text-emerald-800 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 text-amber-800 dark:text-amber-200'}">
+            ${!missing.length && !overlapped.length ? `✔ Phủ kín hoàn hảo 1–${state.members.length} (không sót, không trùng)!` : `⚠ ${missing.length ? `Chưa phân ${missing.length} STT` : ''} ${overlapped.length ? `· Trùng ${overlapped.length} STT` : ''}`}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${list.map((g, i) => {
+              const cnt = Math.max(0, Number(g.end) - Number(g.start) + 1);
+              const selfMgr = g.selfStt ? list.find(x => Number(g.selfStt) >= Number(x.start) && Number(g.selfStt) <= Number(x.end)) : null;
+              const isSelf = selfMgr && selfMgr.id === g.id;
+              return `<div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-medteal">Nhóm ${i+1} · ${cnt} đoàn viên</span>
+                  ${canAdmin() ? `<button data-action="grp-del" data-idx="${i}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Xóa</button>` : `<span class="text-[11px] font-semibold text-stone-500">${esc(g.role)}</span>`}
+                </div>
+                ${canAdmin() ? `
+                  <div class="grid grid-cols-2 gap-2">
+                    <input type="text" data-grp-field="name" data-idx="${i}" value="${esc(g.name)}" class="px-3 py-1.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm font-bold" />
+                    <select data-grp-field="role" data-idx="${i}" class="px-3 py-1.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm font-semibold">
+                      ${['Bí thư','Phó BT','Ủy viên','Khác'].map(r => `<option value="${r}" ${g.role===r?'selected':''}>${r}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <div><label class="text-[10px] font-bold text-stone-500">Từ STT</label><input type="number" data-grp-field="start" data-idx="${i}" value="${g.start}" class="w-full px-2 py-1.5 rounded-xl border text-sm font-bold text-center bg-warmbg dark:bg-slate-900" /></div>
+                    <div><label class="text-[10px] font-bold text-stone-500">Đến STT</label><input type="number" data-grp-field="end" data-idx="${i}" value="${g.end}" class="w-full px-2 py-1.5 rounded-xl border text-sm font-bold text-center bg-warmbg dark:bg-slate-900" /></div>
+                    <div><label class="text-[10px] font-bold text-stone-500">STT bản thân</label><input type="number" data-grp-field="selfStt" data-idx="${i}" value="${g.selfStt||''}" class="w-full px-2 py-1.5 rounded-xl border text-sm text-center bg-warmbg dark:bg-slate-900" /></div>
+                  </div>
+                ` : `
+                  <div class="font-bold text-base">${esc(g.name)}</div>
+                  <div class="text-xs text-stone-500">Phụ trách dải STT: <strong>${g.start}–${g.end}</strong></div>
+                `}
+                <div class="text-[11px] text-stone-500 pt-1.5 border-t border-warmborder dark:border-[#334155]">
+                  STT bản thân (${g.selfStt || '—'}) do: ${isSelf ? `<span class="px-1.5 py-0.5 rounded bg-unionblue-soft text-unionblue font-bold text-[10px]">Tự quản lý</span>` : `<strong>${esc(selfMgr?.name || 'Chưa phân')}</strong>`}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }
+
+      // =======================================================================
+      // 15. VIEW: DUTY & SHIFT CREDITS (GHI CÔNG & CA TRỰC)
+      // =======================================================================
+      function computeDutyStats(scope = 'bch') {
+        const bchByStt = {};
+        state.groups.forEach(g => { if (g.selfStt) bchByStt[Number(g.selfStt)] = g; });
+        const map = {};
+        const ensure = (stt) => {
+          const n = Number(stt);
+          if (!map[n]) {
+            const m = getMember(n);
+            const bg = bchByStt[n] || null;
+            map[n] = { stt: n, name: m ? m.name : `STT ${n}`, role: bg ? bg.role : (getGroupForStt(n)?.name || 'Đoàn viên'), isBch: !!bg, shifts: 0, totalCredit: 0, details: [] };
+          }
+          return map[n];
+        };
+        if (scope === 'bch') state.groups.forEach(g => { if (g.selfStt) ensure(g.selfStt); });
+        else if (scope === 'all') state.members.forEach(m => ensure(m.stt));
+        state.dutyLogs.forEach(l => {
+          const mult = Number(l.multiplier) || 1;
+          Array.from(new Set((l.stts || []).map(Number))).forEach(stt => {
+            const item = map[stt] || (scope === 'active' ? ensure(stt) : null);
+            if (!item) return;
+            item.shifts += 1;
+            item.totalCredit = Math.round((item.totalCredit + mult) * 100) / 100;
+            item.details.push({ date: l.date, activity: l.activity, shift: l.shift, mult });
+          });
+        });
+        return Object.values(map).sort((a, b) => (b.totalCredit - a.totalCredit) || (b.shifts - a.shifts) || (a.stt - b.stt));
+      }
+
+      function buildDutySuggestText(cnt = 3, scope = 'bch') {
+        const list = computeDutyStats(scope === 'bch' ? 'bch' : 'all').slice().sort((a, b) => (a.totalCredit - b.totalCredit) || (a.shifts - b.shifts) || (a.stt - b.stt));
+        const picks = list.slice(0, Math.max(1, Math.min(20, Number(cnt) || 3)));
+        const lines = [`🏅 GỢI Ý CHIA CA TIẾP THEO (${scope==='bch'?'BCH':'Toàn lớp'})`];
+        picks.forEach((p, i) => lines.push(`${i+1}. STT ${p.stt} — ${p.name} (${fmtNum(p.totalCredit)} công · ${p.shifts} ca)`));
+        return lines.join('\n');
+      }
+
+      function buildDutyTableHtml() {
+        const stats = computeDutyStats(state.dutyScope);
+        const q = normVi(state.dutySearch);
+        const maxC = stats.reduce((mx, x) => Math.max(mx, x.totalCredit), 0);
+        const minC = stats.length ? stats.reduce((mn, x) => Math.min(mn, x.totalCredit), stats[0].totalCredit) : 0;
+        const rows = q ? stats.filter(x => normVi(`${x.stt} ${x.name} ${x.role}`).includes(q)) : stats;
+        if (!rows.length) return `<tr><td colspan="5" class="py-8 text-center text-xs text-stone-400">Không có dữ liệu khớp bộ lọc.</td></tr>`;
+        return rows.map((x, idx) => {
+          const pct = maxC > 0 ? Math.round((x.totalCredit / maxC) * 100) : 0;
+          const isLow = x.totalCredit === minC && (state.dutyScope === 'bch' || x.totalCredit < maxC);
+          return `<tr class="hover:bg-warmbg/70 dark:hover:bg-slate-800/40">
+            <td class="py-2.5 px-3 font-bold text-xs">${idx+1}</td>
+            <td class="py-2.5 px-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button data-action="open-member" data-stt="${x.stt}" class="font-bold text-xs sm:text-sm hover:text-medteal text-left">#${x.stt} ${esc(x.name)}</button>
+                ${isLow ? `<span class="px-1.5 py-0.5 rounded-full bg-warmcoral-soft text-warmcoral border border-orange-200 text-[10px] font-bold">Ưu tiên giao ca</span>` : ''}
+              </div>
+              <div class="text-[10px] text-stone-500">${esc(x.role)}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center font-semibold text-xs">${x.shifts}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-sm text-medteal">${fmtNum(x.totalCredit)}</td>
+            <td class="py-2.5 px-3 w-36 hidden sm:table-cell">
+              <div class="flex items-center gap-1.5"><div class="flex-1 h-2 rounded-full bg-stone-100 dark:bg-slate-700 overflow-hidden"><div class="h-full ${isLow?'bg-warmcoral':'bg-medteal'}" style="width:${pct}%"></div></div><span class="text-[10px] font-semibold w-8 text-right">${pct}%</span></div>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      function viewDuty() {
+        const bch = computeDutyStats('bch');
+        const totalTurns = state.dutyLogs.reduce((a, l) => a + new Set(l.stts || []).size, 0);
+        const totalCredits = state.dutyLogs.reduce((a, l) => a + (Number(l.multiplier) || 1) * new Set(l.stts || []).size, 0);
+        return `<div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h2 class="text-xl font-bold">🏅 Ghi công &amp; Ca trực</h2><p class="text-xs text-stone-500 dark:text-slate-400">Tổng hợp công lao để phân chia ca trực đồng đều.</p></div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-action="export-duty-xlsx" class="touch-btn px-3 py-2 rounded-xl bg-unionblue text-white text-xs font-bold">📥 Xuất Excel (2 sheet)</button>
+              ${canAdmin() ? `<button data-action="open-duty-modal" class="touch-btn px-4 py-2 rounded-xl bg-medteal text-white text-xs font-bold">+ Ghi ca trực</button>` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-4 shadow-sm"><div class="text-xs text-stone-500">Tổng số ca</div><div class="text-2xl font-bold mt-1">${state.dutyLogs.length} <span class="text-xs font-normal text-stone-400">(${totalTurns} lượt)</span></div></div>
+            <div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-4 shadow-sm"><div class="text-xs text-stone-500">Tổng công</div><div class="text-2xl font-bold text-unionblue mt-1">${fmtNum(totalCredits)}</div></div>
+            <div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-4 shadow-sm"><div class="text-xs text-stone-500">Nhiều nhất (BCH)</div><div class="text-base font-bold text-medteal mt-1 truncate">${bch[0] ? esc(bch[0].name.split(' ').slice(-2).join(' ')) : '—'}</div><div class="text-[11px] text-stone-500">${bch[0] ? `${fmtNum(bch[0].totalCredit)} công` : ''}</div></div>
+            <div class="bg-white dark:bg-[#1e293b] rounded-2xl border border-warmborder dark:border-[#334155] p-4 shadow-sm"><div class="text-xs text-stone-500">Ít nhất (BCH)</div><div class="text-base font-bold text-warmcoral mt-1 truncate">${bch.length ? esc(bch[bch.length-1].name.split(' ').slice(-2).join(' ')) : '—'}</div><div class="text-[11px] text-stone-500">${bch.length ? `${fmtNum(bch[bch.length-1].totalCredit)} công` : ''}</div></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4 shadow-sm"><h3 class="font-bold text-sm mb-2">Biểu đồ số công</h3><div class="h-64 relative"><canvas id="duty-chart"></canvas></div></div>
+            <div class="lg:col-span-5 bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4 shadow-sm flex flex-col gap-2.5">
+              <h3 class="font-bold text-sm">🎯 Gợi ý chia ca tiếp theo</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="duty-sug-cnt" class="px-2.5 py-1.5 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-bold">${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}" ${state.dutySugCount===n?'selected':''}>${n} người</option>`).join('')}</select>
+                <select id="duty-sug-scope" class="px-2.5 py-1.5 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-bold"><option value="bch" ${state.dutySugScope==='bch'?'selected':''}>Chỉ BCH</option><option value="all" ${state.dutySugScope==='all'?'selected':''}>Toàn lớp</option></select>
+              </div>
+              <textarea id="duty-sug-txt" rows="5" readonly class="flex-1 w-full p-2.5 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-mono">${esc(buildDutySuggestText(state.dutySugCount, state.dutySugScope))}</textarea>
+              <button data-action="copy-duty-sug" class="touch-btn w-full py-2 rounded-xl bg-warmcoral text-white font-bold text-xs">📋 Copy gợi ý gửi Zalo</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] shadow-sm overflow-hidden">
+            <div class="p-3 border-b border-warmborder dark:border-[#334155] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                ${[['bch','BCH (9)'],['active','Có công'],['all','Toàn lớp']].map(([k,l]) => `<button data-action="duty-scope" data-val="${k}" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${state.dutyScope===k?'bg-medteal text-white border-medteal':'bg-warmbg dark:bg-slate-900 border-warmborder dark:border-[#334155]'}">${l}</button>`).join('')}
+              </div>
+              <input id="duty-search" type="text" value="${esc(state.dutySearch)}" placeholder="Tìm STT hoặc tên..." class="w-full sm:w-60 px-3 py-1.5 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-medteal" />
+            </div>
+            <div class="overflow-x-auto"><table class="w-full text-left"><thead><tr class="border-b bg-warmbg/60 dark:bg-slate-900/50 text-[11px] font-bold text-stone-500"><th class="py-2 px-3 w-10">#</th><th class="py-2 px-3">Đoàn viên / BCH</th><th class="py-2 px-3 text-center">Số ca</th><th class="py-2 px-3 text-center">Tổng công</th><th class="py-2 px-3 hidden sm:table-cell">Tỷ lệ</th></tr></thead><tbody id="duty-tbody" class="divide-y divide-warmborder dark:divide-[#334155]">${buildDutyTableHtml()}</tbody></table></div>
+          </div>
+
+          <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4 shadow-sm space-y-2.5">
+            <h3 class="font-bold text-sm">📋 Lịch sử ca trực (${state.dutyLogs.length})</h3>
+            ${state.dutyLogs.map(l => `<div class="p-3 rounded-2xl bg-warmbg dark:bg-slate-900 border border-warmborder dark:border-[#334155] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="space-y-0.5 text-xs">
+                <div class="flex flex-wrap gap-1.5"><span class="px-2 py-0.5 rounded bg-medteal-soft text-medteal-hover font-bold text-[10px]">${fmtDateVN(l.date)}</span><span class="px-2 py-0.5 rounded bg-unionblue-soft text-unionblue font-bold text-[10px]">${esc(l.shift)}</span><span class="px-2 py-0.5 rounded bg-warmcoral-soft text-warmcoral font-bold text-[10px]">x${fmtNum(l.multiplier)} công</span></div>
+                <div class="font-bold text-sm">${esc(l.activity)}</div>
+                <div class="text-stone-600 dark:text-slate-300">${(l.stts||[]).map(s => getMember(s)?.name || `#${s}`).join(', ')}</div>
+              </div>
+              ${canAdmin() ? `<div class="flex gap-1.5 shrink-0"><button data-action="open-duty-modal" data-id="${l.id}" class="px-3 py-1.5 rounded-xl border bg-white dark:bg-slate-800 text-xs font-bold">✏️</button><button data-action="del-duty" data-id="${l.id}" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">🗑</button></div>` : ''}
+            </div>`).join('')}
+          </div>
+        </div>`;
+      }
+
+      function initDutyChart() {
+        const c = document.getElementById('duty-chart');
+        if (!c || typeof Chart === 'undefined') return;
+        const data = computeDutyStats(state.dutyScope).slice(0, 12);
+        const vals = data.map(x => x.totalCredit);
+        const minV = vals.length ? Math.min(...vals) : 0;
+        const maxV = vals.length ? Math.max(...vals) : 0;
+        state.dutyChart = new Chart(c.getContext('2d'), {
+          type: 'bar',
+          data: { labels: data.map(x => x.name.split(' ').slice(-2).join(' ')), datasets: [{ data: vals, backgroundColor: vals.map(v => v===minV && data.length>1 ? '#f97316' : v===maxV ? '#0d9488' : '#1d4ed8'), borderRadius: 8 }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } }
+        });
+      }
+
+      // =======================================================================
+      // 16. VIEW: AUDIT LOG (ROOT ADMIN ONLY) & SETTINGS
+      // =======================================================================
+      function buildAuditRowsHtml() {
+        const q = normVi(state.auditSearch);
+        const list = state.audit.filter(a => (state.auditCat==='all'||a.category===state.auditCat) && (!q || normVi(`${a.actor} ${a.action} ${a.detail}`).includes(q)));
+        if (!list.length) return `<div class="p-8 text-center text-xs text-stone-400">Chưa có bản ghi nhật ký phù hợp.</div>`;
+        return list.slice(0, 200).map(a => `<div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+          <div><span class="px-1.5 py-0.5 rounded bg-medteal-soft text-medteal-hover font-bold text-[10px] mr-1">${esc(a.category)}</span><strong>${esc(a.action)}</strong><div class="text-stone-500 mt-0.5">${esc(a.detail)}</div></div>
+          <div class="sm:text-right shrink-0"><div class="font-bold text-medteal">${esc(a.actor)} <span class="font-normal text-stone-400">(${esc(a.role||'')})</span></div><div class="text-[11px] text-stone-400">${fmtDT(a.createdAt)}</div></div>
+        </div>`).join('');
+      }
+
+      function viewAudit() {
+        return `<div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h2 class="text-xl font-bold">📜 Nhật ký chỉnh sửa</h2><p class="text-xs text-stone-500">Chỉ Admin gốc có quyền xem và dọn nhật ký.</p></div>
+            <div class="flex gap-1.5">
+              <button data-action="export-audit" class="touch-btn px-3 py-2 rounded-xl bg-unionblue text-white text-xs font-bold">📥 Xuất Excel</button>
+              <button data-action="audit-clear" class="touch-btn px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Xóa nhật ký</button>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-[#1e293b] rounded-2xl border p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="aud-search" type="text" value="${esc(state.auditSearch)}" placeholder="Tìm người thao tác, hành động..." class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medteal" />
+            <select id="aud-cat" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-sm">
+              <option value="all">Mọi loại</option>
+              <option value="mark">Đánh dấu</option><option value="task">Nhiệm vụ</option><option value="proof">Minh chứng</option><option value="qr">Check-in QR</option><option value="warning">Nhắc nhở</option><option value="group">Phân công</option><option value="member">Đoàn viên</option><option value="duty">Ca trực</option><option value="security">Bảo mật</option>
+            </select>
+          </div>
+          <div id="aud-rows" class="bg-white dark:bg-[#1e293b] rounded-3xl border divide-y divide-warmborder dark:divide-[#334155] overflow-hidden">${buildAuditRowsHtml()}</div>
+        </div>`;
+      }
+
+      function viewSettings() {
+        const root = isRootAdmin();
+        const st = getStorageStats();
+        return `<div class="space-y-5 animate-fade">
+          <h2 class="text-xl font-bold">⚙️ Cài đặt &amp; Bảo mật</h2>
+          ${root ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-white dark:bg-[#1e293b] rounded-3xl border p-5 shadow-sm space-y-3">
+                <div class="flex justify-between items-center"><h3 class="font-bold">🔐 Mật khẩu Admin gốc</h3><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Đã thiết lập ••••••</span></div>
+                ${pwFieldHtml('adm-cur', 'Mật khẩu hiện tại...')}
+                ${pwFieldHtml('adm-new', 'Mật khẩu mới...')}
+                ${pwFieldHtml('adm-cfm', 'Xác nhận mật khẩu mới...')}
+                <button data-action="pw-save-admin" class="touch-btn w-full py-2.5 rounded-xl bg-medteal text-white font-bold text-xs">Cập nhật mật khẩu Admin</button>
+              </div>
+              <div class="bg-white dark:bg-[#1e293b] rounded-3xl border p-5 shadow-sm space-y-3">
+                <div class="flex justify-between items-center"><h3 class="font-bold">🛡️ Mật khẩu BCH</h3><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Đã thiết lập ••••••</span></div>
+                ${pwFieldHtml('bch-new', 'Mật khẩu BCH mới...')}
+                ${pwFieldHtml('bch-cfm', 'Xác nhận mật khẩu BCH mới...')}
+                <button data-action="pw-save-bch" class="touch-btn w-full py-2.5 rounded-xl bg-unionblue text-white font-bold text-xs">Cập nhật mật khẩu BCH</button>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-[#1e293b] rounded-3xl border p-5 shadow-sm space-y-3">
+              <h3 class="font-bold">⏳ Mã ủy quyền Admin tạm thời</h3>
+              <p class="text-xs text-stone-500">Ủy quyền tạm thời bị chặn 3 quyền: đổi mật khẩu gốc, xem/xóa Nhật ký, và xóa sạch dữ liệu.</p>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
+                <div class="md:col-span-4">${pwFieldHtml('del-code', 'Để trống tự sinh mã ngẫu nhiên...')}</div>
+                <select id="del-dur" class="md:col-span-3 px-3 py-2.5 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-bold">
+                  <option value="2h">2 giờ</option><option value="6h">6 giờ</option><option value="1d" selected>1 ngày</option><option value="3d">3 ngày</option><option value="7d">7 ngày</option><option value="custom">Tự chọn</option>
+                </select>
+                <input id="del-rec" type="text" placeholder="Ghi chú người nhận..." class="md:col-span-3 px-3 py-2.5 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs" />
+                <button data-action="del-create" class="md:col-span-2 touch-btn py-2.5 rounded-xl bg-medteal text-white font-bold text-xs">+ Tạo mã</button>
+              </div>
+              <input id="del-custom" type="datetime-local" class="hidden px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs" />
+              <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="border-b text-stone-500"><th class="py-2 pr-3">Mã</th><th class="py-2 pr-3">Người nhận</th><th class="py-2 pr-3">Hết hạn</th><th class="py-2 pr-3">Trạng thái</th><th class="py-2 text-right">Thu hồi</th></tr></thead><tbody class="divide-y">
+                ${(state.config.delegations||[]).map(d => {
+                  const exp = Date.now() >= d.expiresAt;
+                  return `<tr><td class="py-2 pr-3 font-mono font-bold">${esc(d.hint)}</td><td class="py-2 pr-3">${esc(d.recipient||'—')}</td><td class="py-2 pr-3">${fmtDT(d.expiresAt)}</td><td class="py-2 pr-3">${d.revoked?'Đã thu hồi':exp?'Hết hạn':'Còn hiệu lực'}</td><td class="py-2 text-right">${(!d.revoked&&!exp)?`<button data-action="del-revoke" data-id="${d.id}" class="px-2 py-1 rounded bg-rose-50 text-rose-600 text-[10px] font-bold">Thu hồi</button>`:'—'}</td></tr>`;
+                }).join('') || '<tr><td colspan="5" class="py-4 text-center text-stone-400">Chưa có mã ủy quyền nào.</td></tr>'}
+              </tbody></table></div>
+            </div>
+          ` : `<div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 text-xs text-amber-800 font-semibold">🔒 Quyền Admin ủy quyền bị khóa đổi mật khẩu, xem nhật ký và xóa sạch dữ liệu.</div>`}
+
+          <div class="bg-white dark:bg-[#1e293b] rounded-3xl border p-5 shadow-sm space-y-3">
+            <h3 class="font-bold">💾 Dung lượng ảnh &amp; Sao lưu</h3>
+            <div class="text-xs font-bold flex justify-between"><span>mediaStore ước tính</span><span>${fmtBytes(st.total)} / 100 MB</span></div>
+            <div class="w-full h-2.5 rounded-full bg-stone-100 dark:bg-slate-700 overflow-hidden"><div class="h-full ${st.pct>75?'bg-rose-500':'bg-medteal'}" style="width:${Math.max(2,st.pct)}%"></div></div>
+            <div class="text-xs text-stone-500">Minh chứng: <strong>${st.proofCnt}</strong> (${fmtBytes(st.proofBytes)}) · Check-in QR: <strong>${st.qrCnt}</strong> (${fmtBytes(st.qrBytes)})</div>
+            <div class="flex flex-wrap gap-2">
+              <button data-action="export-json" class="touch-btn px-4 py-2 rounded-xl bg-medteal text-white text-xs font-bold">📥 Sao lưu JSON</button>
+              <button data-action="clean-all-qr" class="touch-btn px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">🧹 Dọn ảnh Check-in</button>
+              ${root ? `<label class="touch-btn px-4 py-2 rounded-xl bg-stone-100 dark:bg-slate-700 text-xs font-bold cursor-pointer inline-flex items-center">📤 Khôi phục JSON<input id="restore-json" type="file" accept=".json" class="hidden" /></label>
+                <button data-action="open-reset" class="touch-btn px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">⚠ Xóa &amp; Đặt lại gốc</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }
+
+      // =======================================================================
+      // 17. MODALS
+      // =======================================================================
+      function openLoginModal(preset = 'bch') {
+        state.loginTab = preset === 'admin' ? 'admin' : 'bch';
+        renderLoginModal();
+      }
+      function renderLoginModal() {
+        const isBch = state.loginTab === 'bch';
+        openModal(`<div class="space-y-4">
+          <div class="flex justify-between items-center"><h3 class="font-bold text-base">🔐 Đăng nhập Đoàn Y2026C</h3><button data-action="close-modal" class="text-2xl text-stone-400">×</button></div>
+          <div class="grid grid-cols-2 p-1 rounded-2xl bg-stone-100 dark:bg-slate-900 gap-1">
+            <button data-action="login-tab" data-tab="bch" class="py-2 rounded-xl text-xs font-bold ${isBch?'bg-white dark:bg-[#1e293b] text-medteal shadow-sm':'text-stone-500'}">Quản lý BCH</button>
+            <button data-action="login-tab" data-tab="admin" class="py-2 rounded-xl text-xs font-bold ${!isBch?'bg-white dark:bg-[#1e293b] text-unionblue shadow-sm':'text-stone-500'}">Admin / Ủy quyền</button>
+          </div>
+          ${isBch ? `<div class="space-y-3">
+            <div><label class="block text-xs font-semibold mb-1">Bạn là ai trong BCH?</label>
+              <select id="lg-bch-who" class="w-full px-3.5 py-2.5 rounded-xl border bg-warmbg dark:bg-slate-900 text-sm font-semibold">
+                <option value="">-- Chọn tên của bạn --</option>
+                ${state.groups.map(g => `<option value="${g.id}">${esc(g.name)} (${esc(g.role)})</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Mật khẩu BCH</label>${pwFieldHtml('lg-bch-pw', 'Nhập mật khẩu BCH...')}</div>
+            <button data-action="do-login-bch" class="touch-btn w-full py-2.5 rounded-xl bg-medteal text-white font-bold text-sm">Đăng nhập BCH</button>
+          </div>` : `<div class="space-y-3">
+            <div><label class="block text-xs font-semibold mb-1">Mật khẩu Admin hoặc mã ủy quyền</label>${pwFieldHtml('lg-adm-pw', 'Nhập mật khẩu...')}</div>
+            <button data-action="do-login-admin" class="touch-btn w-full py-2.5 rounded-xl bg-unionblue text-white font-bold text-sm">Đăng nhập Admin</button>
+          </div>`}
+        </div>`, 'max-w-md');
+      }
+
+      let draftSubTasks = [];
+      function openTaskModal(editId = null) {
+        const t = editId ? state.tasks.find(x => x.id === editId) : null;
+        draftSubTasks = t?.subTasks ? JSON.parse(JSON.stringify(t.subTasks)) : [{ id: uid('st'), name: 'Ban Hậu cần', stts: [] }];
+        openModal(`<div class="space-y-3.5">
+          <div class="flex justify-between items-center"><h3 class="text-lg font-bold">${t?'✏️ Sửa nhiệm vụ':'✨ Tạo nhiệm vụ mới'}</h3><button data-action="close-modal" class="text-2xl text-stone-400">×</button></div>
+          ${!t ? `<div class="flex flex-wrap gap-1.5">${TASK_PRESETS.map((p,i)=>`<button data-action="use-preset" data-idx="${i}" class="px-2 py-1 rounded-lg bg-medteal-soft text-medteal-hover text-[11px] font-bold border border-teal-200">${p.label}</button>`).join('')}</div>` : ''}
+          <input id="tf-title" type="text" value="${esc(t?.title||'')}" placeholder="Tên nhiệm vụ *" class="w-full px-3.5 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-sm font-bold" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="tf-cat" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-semibold">${['Sinh hoạt','Cuộc thi','Tình nguyện','Học thuật','Hành chính','Khác'].map(c=>`<option value="${c}" ${(t?.category||'Sinh hoạt')===c?'selected':''}>${c}</option>`).join('')}</select>
+            <input id="tf-deadline" type="datetime-local" value="${esc(t?.deadline||'')}" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="tf-type" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-bold"><option value="common" ${(!t||t.type==='common')?'selected':''}>Loại 2 — Chung cả lớp</option><option value="split" ${t?.type==='split'?'selected':''}>Loại 1 — Chia vai</option></select>
+            <select id="tf-proof" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-bold"><option value="manual" ${(!t||t.proofMode==='manual')?'selected':''}>Chỉ BCH tích</option><option value="optional" ${t?.proofMode==='optional'?'selected':''}>Tùy chọn nộp web</option><option value="required" ${t?.proofMode==='required'?'selected':''}>Bắt buộc minh chứng</option></select>
+          </div>
+          <div id="tf-split-box" class="${t?.type==='split'?'':'hidden'} p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 space-y-2">
+            <div class="flex justify-between items-center"><span class="text-xs font-bold text-purple-800 dark:text-purple-300">Phân vai (vd: 1, 5, 12-18)</span><button data-action="tf-add-sub" class="px-2 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold">+ Thêm ban</button></div>
+            <div id="tf-sub-list" class="space-y-1.5">${draftSubTasks.map((st,i)=>`<div class="flex gap-1.5"><input data-st-name="${i}" value="${esc(st.name)}" class="w-1/3 px-2 py-1 rounded border text-xs font-bold bg-white dark:bg-slate-900"/><input data-st-stts="${i}" value="${(st.stts||[]).join(', ')}" placeholder="1-10, 25..." class="flex-1 px-2 py-1 rounded border text-xs bg-white dark:bg-slate-900"/></div>`).join('')}</div>
+          </div>
+          <input id="tf-link" type="url" value="${esc(t?.externalLink||'')}" placeholder="Link tài liệu / Form (tùy chọn)" class="w-full px-3.5 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs" />
+          <textarea id="tf-desc" rows="2" placeholder="Mô tả / hướng dẫn..." class="w-full px-3.5 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs">${esc(t?.description||'')}</textarea>
+          <button data-action="save-task" data-id="${t?.id||''}" class="touch-btn w-full py-2.5 rounded-xl bg-medteal text-white font-bold text-sm">${t?'Lưu thay đổi':'Tạo nhiệm vụ'}</button>
+        </div>`, 'max-w-lg');
+      }
+
+      function openMemberModal(stt) {
+        const m = getMember(stt); if (!m) return;
+        const warns = m.warnings || [];
+        openModal(`<div class="space-y-4">
+          <div class="flex justify-between"><div><div class="text-xs font-bold text-medteal">STT ${m.stt}</div><h3 class="text-xl font-bold">${esc(m.name)}</h3></div><button data-action="close-modal" class="text-2xl text-stone-400">×</button></div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="mp-union" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-bold"><option value="unknown" ${m.unionStatus==='unknown'?'selected':''}>Kết nạp: Chưa rõ</option><option value="joined" ${m.unionStatus==='joined'?'selected':''}>Đã kết nạp</option><option value="not_joined" ${m.unionStatus==='not_joined'?'selected':''}>Chưa kết nạp</option></select>
+            <input id="mp-date" type="date" value="${esc(m.unionDate||'')}" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs" />
+            <input id="mp-mssv" type="text" value="${esc(m.studentId||'')}" placeholder="MSSV" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs" />
+            <input id="mp-phone" type="text" value="${esc(m.phone||'')}" placeholder="SĐT / Zalo" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs" />
+            <input id="mp-note" type="text" value="${esc(m.specialNote||'')}" placeholder="Ghi chú đặc thù..." class="col-span-2 px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs" />
+          </div>
+          ${canAdmin() ? `<button data-action="save-member" data-stt="${m.stt}" class="touch-btn px-4 py-2 rounded-xl bg-medteal text-white text-xs font-bold">💾 Lưu hồ sơ</button>` : ''}
+          <div class="pt-3 border-t space-y-2">
+            <div class="text-xs font-bold text-rose-600">🚨 Lịch sử nhắc nhở (${warns.length})</div>
+            ${canAdmin() ? `<div class="flex gap-1.5"><select id="wn-lvl" class="px-2 py-1.5 rounded-lg border text-xs bg-warmbg dark:bg-slate-900"><option>Nhắc nhở</option><option>Trễ hạn</option><option>Vi phạm</option></select><input id="wn-txt" placeholder="Lý do..." class="flex-1 px-2.5 py-1.5 rounded-lg border text-xs bg-warmbg dark:bg-slate-900"/><button data-action="add-warn" data-stt="${m.stt}" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Ghi</button></div>` : ''}
+            ${warns.map(w => `<div class="p-2 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 flex justify-between text-xs"><span><strong>[${esc(w.level)}]</strong> ${esc(w.reason)} <span class="text-stone-400">(${fmtDT(w.date)})</span></span>${canAdmin()?`<button data-action="del-warn" data-id="${w.id}" data-stt="${m.stt}" class="text-rose-600 font-bold">✕</button>`:''}</div>`).join('') || '<div class="text-xs text-stone-400">Chưa có nhắc nhở.</div>'}
+          </div>
+        </div>`, 'max-w-lg');
+      }
+
+      function openNudgeModal(taskId) {
+        const t = state.tasks.find(x => x.id === taskId); if (!t) return;
+        const build = (gid) => {
+          const targets = new Set(getTaskTargetStts(t));
+          const gs = gid === 'all' ? state.groups : state.groups.filter(g => g.id === gid);
+          const lines = [`📢 ĐÔN ĐỐC: ${t.title.toUpperCase()}`];
+          if (t.deadline) lines.push(`⏰ Hạn: ${fmtDT(t.deadline)}`);
+          let cnt = 0;
+          gs.forEach(g => {
+            const todo = state.members.filter(m => m.stt >= Number(g.start) && m.stt <= Number(g.end) && targets.has(m.stt) && getRec(t, m.stt).status === 'todo');
+            if (todo.length) {
+              cnt += todo.length;
+              lines.push(`\n👤 ${g.name} (${todo.length} bạn):`);
+              todo.forEach(m => lines.push(`  • STT ${m.stt} - ${m.name}`));
+            }
+          });
+          lines.push(cnt ? `\nTổng chưa hoàn thành: ${cnt} bạn.` : '\n🎉 Không còn bạn nào chưa hoàn thành!');
+          return lines.join('\n');
+        };
+        window._nudgeFn = build;
+        openModal(`<div class="space-y-3">
+          <div class="flex justify-between"><h3 class="text-lg font-bold">📢 Danh sách đôn đốc</h3><button data-action="close-modal" class="text-2xl text-stone-400">×</button></div>
+          <select id="nudge-grp" class="w-full px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-bold">
+            <option value="all">Toàn lớp (gom theo BCH)</option>
+            ${state.groups.map(g => `<option value="${g.id}">Chỉ nhóm ${esc(g.name)}</option>`).join('')}
+          </select>
+          <textarea id="nudge-txt" rows="9" class="w-full p-3 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-mono">${esc(build('all'))}</textarea>
+          <button data-action="copy-nudge" class="touch-btn w-full py-2.5 rounded-xl bg-warmcoral text-white font-bold text-sm">📋 Sao chép gửi Zalo</button>
+        </div>`, 'max-w-lg');
+      }
+
+      let draftDutyStts = [];
+      function openDutyModal(editId = null) {
+        const l = editId ? state.dutyLogs.find(x => x.id === editId) : null;
+        draftDutyStts = l ? Array.from(new Set((l.stts || []).map(Number))) : [];
+        const today = new Date().toISOString().slice(0, 10);
+        openModal(`<div class="space-y-3">
+          <div class="flex justify-between"><h3 class="text-lg font-bold">${l?'✏️ Sửa ca trực':'🏅 Ghi ca trực mới'}</h3><button data-action="close-modal" class="text-2xl text-stone-400">×</button></div>
+          <div class="grid grid-cols-2 gap-2"><input id="df-date" type="date" value="${esc(l?.date||today)}" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs"/><input id="df-mult" type="number" step="0.5" min="0.5" value="${esc(l?.multiplier??1)}" class="px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs font-bold"/></div>
+          <input id="df-act" type="text" value="${esc(l?.activity||'')}" placeholder="Tên hoạt động *" class="w-full px-3.5 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-sm font-bold"/>
+          <input id="df-shift" type="text" value="${esc(l?.shift||'Sáng')}" placeholder="Ca trực (Sáng, Chiều, Ca 12h...)" class="w-full px-3.5 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-xs"/>
+          <div class="p-3 rounded-2xl bg-warmbg dark:bg-slate-900 border space-y-2">
+            <div class="text-xs font-bold">Chọn nhanh BCH:</div>
+            <div id="df-chips" class="flex flex-wrap gap-1.5">${buildDutyChips()}</div>
+            <input id="df-search" type="text" placeholder="Tìm thêm đoàn viên (191 bạn)..." class="w-full px-3 py-1.5 rounded-xl border bg-white dark:bg-[#1e293b] text-xs"/>
+            <div id="df-res" class="rounded-xl overflow-hidden border empty:hidden"></div>
+            <div class="text-[11px] font-bold text-medteal">Đã chọn (${draftDutyStts.length}):</div>
+            <div id="df-sel" class="flex flex-wrap gap-1">${buildDutySel()}</div>
+          </div>
+          <button data-action="save-duty" data-id="${l?.id||''}" class="touch-btn w-full py-2.5 rounded-xl bg-medteal text-white font-bold text-sm">Lưu ca trực</button>
+        </div>`, 'max-w-lg');
+      }
+      function buildDutyChips() {
+        return state.groups.filter(g => g.selfStt).map(g => {
+          const s = Number(g.selfStt), on = draftDutyStts.includes(s);
+          return `<button type="button" data-action="df-toggle" data-stt="${s}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${on?'bg-medteal text-white border-medteal':'bg-white dark:bg-[#1e293b]'}">${esc(g.name.split(' ').slice(-2).join(' '))}</button>`;
+        }).join('');
+      }
+      function buildDutySel() {
+        if (!draftDutyStts.length) return `<span class="text-[11px] text-stone-400">Chưa chọn ai.</span>`;
+        return draftDutyStts.map(s => `<span class="px-2 py-0.5 rounded bg-medteal-soft text-medteal-hover text-[11px] font-bold">#${s} ${esc(getMember(s)?.name||'')} <button type="button" data-action="df-toggle" data-stt="${s}" class="text-rose-500">×</button></span>`).join('');
+      }
+
+      function downloadXlsx(rows, sheet, file) {
+        if (typeof XLSX === 'undefined') return toast('Thư viện Excel chưa tải xong.', 'error');
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), sheet.slice(0, 31));
+        XLSX.writeFile(wb, file);
+        toast(`Đã xuất ${file}`, 'success');
+      }
+
+      // =======================================================================
+      // 18. CENTRALIZED EVENT DELEGATION (ZERO INLINE HANDLERS)
+      // =======================================================================
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-stop="true"]') && !e.target.closest('[data-action]')) return;
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const act = btn.dataset.action;
+
+        try {
+          if (act === 'toggle-pw') {
+            const inp = document.getElementById(btn.dataset.target);
+            if (!inp) return;
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            btn.innerHTML = eyeSvg(show);
+            return;
+          }
+          if (act === 'close-modal') return closeModal();
+          if (act === 'close-lightbox') return closeLightbox();
+          if (act === 'lightbox') return openLightbox(btn.dataset.src, btn.dataset.cap);
+          if (act === 'copy-str') return copyText(btn.dataset.str);
+          if (act === 'copy-once') return copyText(document.getElementById('once-code')?.value || '', 'Đã sao chép mã ủy quyền!');
+          if (act === 'open-drawer') { document.getElementById('mobile-drawer').classList.remove('-translate-x-full'); document.getElementById('drawer-backdrop').classList.remove('hidden'); return; }
+          if (act === 'close-drawer') { document.getElementById('mobile-drawer').classList.add('-translate-x-full'); document.getElementById('drawer-backdrop').classList.add('hidden'); return; }
+          if (act === 'toggle-dark') { state.dark = !state.dark; localStorage.setItem(LS_THEME_KEY, state.dark?'1':'0'); document.documentElement.classList.toggle('dark', state.dark); return renderAll(); }
+
+          if (act === 'nav') {
+            state.view = btn.dataset.view;
+            if (state.view === 'groups') { state.groupsDraft = JSON.parse(JSON.stringify(state.groups)); state.groupsDirty = false; }
+            document.getElementById('mobile-drawer').classList.add('-translate-x-full');
+            document.getElementById('drawer-backdrop').classList.add('hidden');
+            renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+          }
+
+          // Auth
+          if (act === 'open-login') return openLoginModal(btn.dataset.preset || 'bch');
+          if (act === 'login-tab') { state.loginTab = btn.dataset.tab; return renderLoginModal(); }
+          if (act === 'logout') {
+            state.session = { role: 'guest', actorName: 'Khách', actorStt: null, groupId: null, expiresAt: null };
+            saveSession(); state.view = 'evidenceSubmit'; toast('Đã đăng xuất.', 'info'); return renderAll();
+          }
+          if (act === 'do-login-bch') {
+            const gid = document.getElementById('lg-bch-who')?.value;
+            const pw = (document.getElementById('lg-bch-pw')?.value || '').trim();
+            if (!gid) return toast('Vui lòng chọn tên bạn trong BCH!', 'warning');
+            if (!pw) return toast('Vui lòng nhập mật khẩu!', 'warning');
+            if (sha256Hex(pw) !== state.config.bchHash) return toast('Mật khẩu BCH không đúng!', 'error');
+            const g = getGroupById(gid);
+            state.session = { role: 'bch', actorName: g?.name || 'BCH', actorStt: g?.selfStt || null, groupId: g?.id || null, expiresAt: null };
+            state.taskGroupMode = 'mine';
+            saveSession(); state.view = 'dashboard'; closeModal();
+            toast(`Chào ${state.session.actorName}!`, 'success'); return renderAll();
+          }
+          if (act === 'do-login-admin') {
+            const pw = (document.getElementById('lg-adm-pw')?.value || '').trim();
+            if (!pw) return toast('Vui lòng nhập mật khẩu!', 'warning');
+            const h = sha256Hex(pw);
+            if (h === state.config.adminHash) {
+              state.session = { role: 'admin', actorName: state.config.adminName || 'Ngô Hòa Phát', actorStt: 125, groupId: state.groups[0]?.id || null, expiresAt: null };
+              state.taskGroupMode = 'all';
+              saveSession(); state.view = 'dashboard'; closeModal();
+              toast('Đăng nhập Admin gốc thành công!', 'success'); return renderAll();
+            }
+            const del = (state.config.delegations || []).find(d => d.hash === h);
+            if (del) {
+              if (del.revoked) return toast('Mã ủy quyền đã bị thu hồi!', 'error');
+              if (Date.now() >= del.expiresAt) return toast('Mã ủy quyền đã hết hạn!', 'error');
+              state.session = { role: 'delegated', actorName: del.recipient ? `Ủy quyền (${del.recipient})` : 'Admin ủy quyền', actorStt: null, groupId: null, expiresAt: del.expiresAt };
+              state.taskGroupMode = 'all';
+              saveSession(); state.view = 'dashboard'; closeModal();
+              toast('Đăng nhập Admin ủy quyền thành công!', 'success'); return renderAll();
+            }
+            return toast('Mật khẩu hoặc mã ủy quyền không chính xác!', 'error');
+          }
+
+          // Tasks & BCH Marking
+          if (act === 'open-task-detail') {
+            if (!canBCH()) return openLoginModal('bch');
+            state.selectedTaskId = btn.dataset.id;
+            state.taskSearch = ''; state.taskStatusFilter = 'all'; state.bulkSelected = [];
+            state.taskGroupMode = (state.session.role === 'bch' && state.session.groupId) ? 'mine' : 'all';
+            state.view = 'taskDetail';
+            return renderAll();
+          }
+          if (act === 'td-group') { state.taskGroupMode = btn.dataset.val; return renderMain(); }
+          if (act === 'td-filter') { state.taskStatusFilter = btn.dataset.val; return renderMain(); }
+          if (act === 'mark-status') {
+            if (!canBCH()) return toast('Bạn cần đăng nhập BCH để đánh dấu!', 'warning');
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            const stt = Number(btn.dataset.stt);
+            const st = btn.dataset.status;
+            if (!t.records) t.records = {};
+            const key = String(stt);
+            const prev = t.records[key] || { status: 'todo', note: '', isLate: false };
+            const isLate = st === 'done' && t.deadline && Date.now() > new Date(t.deadline).getTime();
+            t.records[key] = { ...prev, status: st, isLate: !!isLate, updatedBy: `${state.session.actorName} (${roleLabel(state.session.role)})`, updatedAt: Date.now() };
+            syncTask(t);
+            logAudit('mark', `Đánh dấu ${st}`, `#${stt} ${getMember(stt)?.name||''} — ${t.title}`);
+            return refreshTaskDetailLive(t);
+          }
+          if (act === 'bulk-toggle') {
+            const stt = Number(btn.dataset.stt);
+            const i = state.bulkSelected.indexOf(stt);
+            if (i >= 0) state.bulkSelected.splice(i, 1); else state.bulkSelected.push(stt);
+            const b = document.getElementById('bulk-info');
+            if (b) b.textContent = state.bulkSelected.length ? `Đã chọn ${state.bulkSelected.length} bạn` : 'Đánh dấu hàng loạt cho tất cả đang lọc:';
+            return;
+          }
+          if (act === 'bulk-clear') { state.bulkSelected = []; const t = getActiveTask(); if (t) refreshTaskDetailLive(t); return; }
+          if (act === 'bulk-mark') {
+            if (!canBCH()) return;
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            const st = btn.dataset.status;
+            const targetStts = state.bulkSelected.length ? state.bulkSelected.slice() : getFilteredTaskMembers(t).map(m => m.stt);
+            if (!t.records) t.records = {};
+            targetStts.forEach(s => {
+              const key = String(s);
+              const prev = t.records[key] || { status: 'todo', note: '' };
+              const isLate = st === 'done' && t.deadline && Date.now() > new Date(t.deadline).getTime();
+              t.records[key] = { ...prev, status: st, isLate: !!isLate, updatedBy: `${state.session.actorName} (${roleLabel(state.session.role)})`, updatedAt: Date.now() };
+            });
+            state.bulkSelected = [];
+            syncTask(t);
+            logAudit('mark', `Đánh dấu hàng loạt ${st}`, `${targetStts.length} bạn — ${t.title}`);
+            toast(`Đã cập nhật ${targetStts.length} bạn!`, 'success');
+            return refreshTaskDetailLive(t);
+          }
+          if (act === 'open-task-note') {
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            const stt = Number(btn.dataset.stt);
+            const cur = getRec(t, stt).note || '';
+            openModal(`<div class="space-y-3"><h3 class="font-bold">📝 Ghi chú #${stt} ${esc(getMember(stt)?.name||'')}</h3><textarea id="tn-val" rows="3" class="w-full p-3 rounded-xl border bg-warmbg dark:bg-slate-900 text-sm" placeholder="VD: Bệnh có phép, hẹn nộp sau...">${esc(cur)}</textarea><button data-action="save-task-note" data-id="${t.id}" data-stt="${stt}" class="touch-btn w-full py-2.5 rounded-xl bg-medteal text-white font-bold text-sm">Lưu ghi chú</button></div>`, 'max-w-md');
+            return;
+          }
+          if (act === 'save-task-note') {
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            const stt = Number(btn.dataset.stt);
+            if (!t.records) t.records = {};
+            const key = String(stt);
+            const prev = t.records[key] || { status: 'todo' };
+            t.records[key] = { ...prev, note: document.getElementById('tn-val').value.trim(), updatedBy: `${state.session.actorName} (${roleLabel(state.session.role)})`, updatedAt: Date.now() };
+            syncTask(t);
+            logAudit('mark', 'Ghi chú nhiệm vụ', `#${stt} — ${t.title}`);
+            closeModal(); refreshTaskDetailLive(t); return toast('Đã lưu ghi chú!', 'success');
+          }
+
+          // Task CRUD (Admin)
+          if (act === 'open-task-modal') { if (!canAdmin()) return toast('Chỉ Admin gốc hoặc ủy quyền mới tạo/sửa nhiệm vụ!', 'warning'); return openTaskModal(btn.dataset.id || null); }
+          if (act === 'use-preset') {
+            const p = TASK_PRESETS[Number(btn.dataset.idx)];
+            document.getElementById('tf-title').value = p.label;
+            document.getElementById('tf-cat').value = p.cat;
+            document.getElementById('tf-type').value = p.type;
+            document.getElementById('tf-proof').value = p.proof;
+            document.getElementById('tf-desc').value = p.desc;
+            document.getElementById('tf-split-box').classList.toggle('hidden', p.type !== 'split');
+            return;
+          }
+          if (act === 'tf-add-sub') {
+            draftSubTasks.push({ id: uid('st'), name: `Ban ${draftSubTasks.length+1}`, stts: [] });
+            document.getElementById('tf-sub-list').innerHTML = draftSubTasks.map((st,i)=>`<div class="flex gap-1.5"><input data-st-name="${i}" value="${esc(st.name)}" class="w-1/3 px-2 py-1 rounded border text-xs font-bold bg-white dark:bg-slate-900"/><input data-st-stts="${i}" value="${(st.stts||[]).join(', ')}" placeholder="1-10, 25..." class="flex-1 px-2 py-1 rounded border text-xs bg-white dark:bg-slate-900"/></div>`).join('');
+            return;
+          }
+          if (act === 'save-task') {
+            const title = (document.getElementById('tf-title')?.value || '').trim();
+            if (!title) return toast('Vui lòng nhập tên nhiệm vụ!', 'warning');
+            const id = btn.dataset.id;
+            const old = id ? state.tasks.find(x => x.id === id) : null;
+            const type = document.getElementById('tf-type').value;
+            const task = {
+              id: old ? old.id : uid('task'), title,
+              category: document.getElementById('tf-cat').value,
+              deadline: document.getElementById('tf-deadline').value || '',
+              type, proofMode: document.getElementById('tf-proof').value,
+              externalLink: document.getElementById('tf-link').value.trim(),
+              description: document.getElementById('tf-desc').value.trim(),
+              status: old ? old.status : 'active',
+              subTasks: type === 'split' ? draftSubTasks : [],
+              records: old ? (old.records || {}) : {},
+              createdAt: old ? old.createdAt : Date.now(), createdBy: old ? old.createdBy : state.session.actorName
+            };
+            syncTask(task);
+            logAudit('task', old ? 'Sửa nhiệm vụ' : 'Tạo nhiệm vụ', title);
+            closeModal(); toast('Đã lưu nhiệm vụ!', 'success'); return renderAll();
+          }
+          if (act === 'confirm-del-task') {
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            openModal(`<div class="space-y-3"><h3 class="font-bold text-rose-600">🗑 Xóa nhiệm vụ?</h3><p class="text-xs">Xóa <strong>${esc(t.title)}</strong>?</p><div class="flex gap-2"><button data-action="exec-del-task" data-id="${t.id}" class="flex-1 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs">Xóa</button><button data-action="close-modal" class="px-4 py-2 rounded-xl border text-xs">Hủy</button></div></div>`, 'max-w-sm');
+            return;
+          }
+          if (act === 'exec-del-task') { deleteTaskById(btn.dataset.id); state.selectedTaskId = null; state.view = 'tasks'; logAudit('task', 'Xóa nhiệm vụ', btn.dataset.id); closeModal(); toast('Đã xóa nhiệm vụ.', 'info'); return renderAll(); }
+          if (act === 'open-clean-task') {
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            const ids = Object.values(t.records || {}).map(r => r?.proofMediaId).filter(id => id && state.mediaStore[id]);
+            const bytes = ids.reduce((a, id) => a + strBytes(state.mediaStore[id]), 0);
+            openModal(`<div class="space-y-3.5"><h3 class="text-lg font-bold text-emerald-700">🏁 Chốt &amp; Dọn ảnh minh chứng</h3><div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-xs space-y-1"><div>Nhiệm vụ: <strong>${esc(t.title)}</strong></div><div>Ảnh minh chứng: <strong>${ids.length}</strong> (~${fmtBytes(bytes)})</div><div>Hãy xuất báo cáo Excel/JSON về máy trước khi xóa ảnh!</div></div><div class="grid grid-cols-2 gap-2"><button data-action="export-task-xlsx" data-id="${t.id}" class="py-2 rounded-xl bg-unionblue text-white text-xs font-bold">📥 Xuất Excel</button><button data-action="export-json" class="py-2 rounded-xl bg-medteal text-white text-xs font-bold">💾 Sao lưu JSON</button></div><label class="flex items-start gap-2 text-xs font-semibold"><input id="fin-chk" type="checkbox" class="mt-0.5"/> Tôi đã lưu file báo cáo về máy và đồng ý xóa ảnh tải trực tiếp</label><button data-action="exec-clean-task" data-id="${t.id}" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">✔ Chốt &amp; Dọn ảnh</button></div>`, 'max-w-md');
+            return;
+          }
+          if (act === 'exec-clean-task') {
+            if (!document.getElementById('fin-chk')?.checked) return toast('Vui lòng tick xác nhận đã lưu file báo cáo!', 'warning');
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            let c = 0;
+            Object.values(t.records || {}).forEach(r => { if (r?.proofMediaId && state.mediaStore[r.proofMediaId]) { delMedia(r.proofMediaId); r.proofMediaId = ''; c++; } });
+            t.status = 'closed'; syncTask(t);
+            logAudit('task', 'Chốt & Dọn ảnh', `${t.title} (${c} ảnh)`);
+            closeModal(); toast(`Đã chốt & dọn ${c} ảnh!`, 'success'); return renderAll();
+          }
+
+          if (act === 'open-nudge') return openNudgeModal(btn.dataset.id);
+          if (act === 'copy-nudge') return copyText(document.getElementById('nudge-txt')?.value || '');
+          if (act === 'export-task-xlsx') {
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            return downloadXlsx(state.members.map(m => { const r = getRec(t, m.stt); return { STT: m.stt, 'Họ tên': m.name, 'Phụ trách': getGroupForStt(m.stt)?.name||'', 'Trạng thái': r.status==='done'?'Hoàn thành':r.status==='excused'?'Có phép':'Chưa làm', 'Trễ': r.isLate?'Có':'', 'Ghi chú': r.note||'' }; }), 'NhiemVu', `Y2026C_${normVi(t.title).replace(/\s+/g,'_').slice(0,22)}.xlsx`);
+          }
+
+          // Evidence Submit & Review
+          if (act === 'sub-pick') { state.subStt = Number(btn.dataset.stt); state.subQuery = ''; return renderMain(); }
+          if (act === 'sub-clear-m') { state.subStt = null; return renderMain(); }
+          if (act === 'sub-confirm') {
+            const tid = document.getElementById('sub-task-sel')?.value;
+            const link = (document.getElementById('sub-link')?.value || '').trim();
+            const note = (document.getElementById('sub-note')?.value || '').trim();
+            if (!tid || !state.subStt) return toast('Vui lòng chọn nhiệm vụ và tên!', 'warning');
+            if (!state.subImg && !link) return toast('Vui lòng tải ảnh hoặc dán link!', 'warning');
+            const m = getMember(state.subStt);
+            openModal(`<div class="space-y-4"><h3 class="font-bold">Xác nhận danh tính</h3><p class="text-sm">Bạn đúng là <strong>STT ${m.stt} — ${esc(m.name)}</strong>?</p><div class="flex gap-2"><button data-action="sub-exec" data-tid="${tid}" data-link="${esc(link)}" data-note="${esc(note)}" class="flex-1 py-2.5 rounded-xl bg-medteal text-white font-bold text-sm">Đúng, gửi ngay</button><button data-action="close-modal" class="px-4 py-2.5 rounded-xl border text-sm">Đổi lại</button></div></div>`, 'max-w-sm');
+            return;
+          }
+          if (act === 'sub-exec') {
+            const t = state.tasks.find(x => x.id === btn.dataset.tid); if (!t) return;
+            if (!t.records) t.records = {};
+            const key = String(state.subStt);
+            const prev = t.records[key] || { status: 'todo' };
+            let mediaId = prev.proofMediaId || '';
+            if (state.subImg) { mediaId = mediaId || `proof_${t.id}_${state.subStt}`; putMedia(mediaId, state.subImg); }
+            t.records[key] = { ...prev, note: btn.dataset.note || prev.note || '', proofStatus: 'pending', proofLink: btn.dataset.link || '', proofMediaId: mediaId, proofAt: Date.now(), proofReason: '' };
+            syncTask(t);
+            state.subImg = null; state.subStt = null; state.subQuery = '';
+            closeModal(); toast('Đã gửi minh chứng thành công!', 'success'); return renderAll();
+          }
+          if (act === 'proof-approve') {
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            const key = String(btn.dataset.stt);
+            const prev = t.records?.[key] || {};
+            const isLate = t.deadline && Date.now() > new Date(t.deadline).getTime();
+            t.records[key] = { ...prev, status: 'done', isLate: !!isLate, proofStatus: 'approved', updatedBy: `${state.session.actorName} (${roleLabel(state.session.role)})`, updatedAt: Date.now() };
+            syncTask(t); logAudit('proof', 'Duyệt minh chứng', `#${key} — ${t.title}`);
+            toast('Đã duyệt & tích Hoàn thành!', 'success'); return renderAll();
+          }
+          if (act === 'proof-reject') {
+            openModal(`<div class="space-y-3"><h3 class="font-bold text-rose-600">✖ Hủy minh chứng &amp; Xóa ảnh ngay</h3><input id="rej-reason" placeholder="Nhập lý do hủy..." class="w-full px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-sm"/><button data-action="proof-reject-exec" data-id="${btn.dataset.id}" data-stt="${btn.dataset.stt}" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">Xác nhận hủy</button></div>`, 'max-w-sm');
+            return;
+          }
+          if (act === 'proof-reject-exec') {
+            const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
+            const key = String(btn.dataset.stt);
+            const prev = t.records?.[key] || {};
+            const reason = document.getElementById('rej-reason').value.trim() || 'Chưa đạt yêu cầu';
+            if (prev.proofMediaId) delMedia(prev.proofMediaId);
+            t.records[key] = { ...prev, proofStatus: 'rejected', proofMediaId: '', proofReason: reason, updatedBy: `${state.session.actorName} (${roleLabel(state.session.role)})`, updatedAt: Date.now() };
+            syncTask(t); logAudit('proof', 'Hủy minh chứng', `#${key}: ${reason}`);
+            closeModal(); toast('Đã hủy & xóa ảnh ngay!', 'info'); return renderAll();
+          }
+
+          // QR Check-in
+          if (act === 'qr-mode') { state.qrMode = btn.dataset.val; return renderMain(); }
+          if (act === 'qr-pick') { state.qrStt = Number(btn.dataset.stt); state.qrQuery = ''; return renderMain(); }
+          if (act === 'qr-clear-m') { state.qrStt = null; return renderMain(); }
+          if (act === 'open-qr-create') {
+            const pin = String(Math.floor(1000 + Math.random() * 9000));
+            openModal(`<div class="space-y-3"><h3 class="font-bold">📷 Mở buổi họp QR</h3><input id="qrc-title" placeholder="Tên buổi họp *" class="w-full px-3 py-2 rounded-xl border bg-warmbg dark:bg-slate-900 text-sm"/><input id="qrc-pin" value="${pin}" class="w-full px-3 py-2 rounded-xl border text-center font-bold tracking-widest bg-warmbg dark:bg-slate-900"/><button data-action="qr-create-exec" class="w-full py-2.5 rounded-xl bg-medteal text-white font-bold text-sm">Mở ngay</button></div>`, 'max-w-sm');
+            return;
+          }
+          if (act === 'qr-create-exec') {
+            const s = { id: uid('qr'), title: document.getElementById('qrc-title').value.trim() || 'Họp Chi đoàn Y2026C', pin: document.getElementById('qrc-pin').value.trim() || '2026', open: true, attendees: [], createdAt: Date.now() };
+            syncCheckin(s); state.qrSessionId = s.id; state.qrMode = 'manage';
+            logAudit('qr', 'Mở buổi họp QR', `${s.title} (PIN ${s.pin})`);
+            closeModal(); toast('Đã mở phiên QR!', 'success'); return renderAll();
+          }
+          if (act === 'qr-submit') {
+            const sid = document.getElementById('qr-sess-sel')?.value;
+            const pin = (document.getElementById('qr-pin')?.value || '').trim();
+            const s = state.checkins.find(x => x.id === sid);
+            if (!s || !s.open) return toast('Phiên đã đóng!', 'error');
+            if (!state.qrStt) return toast('Chọn tên của bạn trước!', 'warning');
+            if (pin !== s.pin) return toast('Mã PIN không đúng!', 'error');
+            if (state.qrImg) putMedia(`qr_${s.id}_${state.qrStt}`, state.qrImg);
+            s.attendees = (s.attendees || []).filter(a => a.stt !== state.qrStt);
+            s.attendees.unshift({ stt: state.qrStt, name: getMember(state.qrStt)?.name || '', at: Date.now() });
+            syncCheckin(s); state.qrImg = null; state.qrStt = null; state.qrQuery = '';
+            toast('Điểm danh thành công! 🎉', 'success'); return renderMain();
+          }
+          if (act === 'qr-toggle') { const s = state.checkins.find(x => x.id === btn.dataset.id); if (s) { s.open = !s.open; syncCheckin(s); renderAll(); } return; }
+          if (act === 'qr-project') {
+            const s = state.checkins.find(x => x.id === btn.dataset.id); if (!s) return;
+            openModal(`<div class="text-center space-y-4 py-4"><h3 class="text-xl font-bold">${esc(s.title)}</h3><div id="qr-big" class="inline-block bg-white p-4 rounded-2xl shadow-lg"></div><div class="text-4xl font-bold tracking-widest text-medteal">PIN: ${esc(s.pin)}</div><button data-action="close-modal" class="px-6 py-2 rounded-xl border font-bold text-sm">Đóng</button></div>`, 'max-w-md');
+            setTimeout(() => { const b = document.getElementById('qr-big'); if (b && typeof QRCode !== 'undefined') new QRCode(b, { text: `${location.href.split('#')[0].split('?')[0]}?checkin=${s.id}`, width: 240, height: 240 }); }, 40);
+            return;
+          }
+          if (act === 'qr-clean-modal') {
+            const sid = btn.dataset.id;
+            let c = 0; Object.keys(state.mediaStore).forEach(k => { if (k.startsWith(`qr_${sid}_`)) { delMedia(k); c++; } });
+            logAudit('qr', 'Dọn ảnh check-in', `${c} ảnh`); toast(`Đã dọn ${c} ảnh check-in!`, 'success'); return renderMain();
+          }
+          if (act === 'export-qr') {
+            const s = state.checkins.find(x => x.id === btn.dataset.id); if (!s) return;
+            return downloadXlsx((s.attendees || []).map(a => ({ STT: a.stt, 'Họ tên': a.name, 'Thời gian': fmtDT(a.at) })), 'DiemDanh', 'Y2026C_DiemDanh.xlsx');
+          }
+
+          // Members & Warnings
+          if (act === 'open-member') return openMemberModal(Number(btn.dataset.stt));
+          if (act === 'save-member') {
+            const m = getMember(Number(btn.dataset.stt)); if (!m) return;
+            m.unionStatus = document.getElementById('mp-union').value;
+            m.unionDate = document.getElementById('mp-date').value;
+            m.studentId = document.getElementById('mp-mssv').value.trim();
+            m.phone = document.getElementById('mp-phone').value.trim();
+            m.specialNote = document.getElementById('mp-note').value.trim();
+            syncMembers(); logAudit('member', 'Cập nhật hồ sơ', `#${m.stt} ${m.name}`);
+            closeModal(); toast('Đã lưu hồ sơ!', 'success'); return renderMain();
+          }
+          if (act === 'add-warn') {
+            const m = getMember(Number(btn.dataset.stt)); if (!m) return;
+            const reason = document.getElementById('wn-txt').value.trim();
+            if (!reason) return toast('Nhập lý do nhắc nhở!', 'warning');
+            if (!m.warnings) m.warnings = [];
+            m.warnings.unshift({ id: uid('wn'), level: document.getElementById('wn-lvl').value, reason, date: Date.now(), createdBy: state.session.actorName });
+            syncMembers(); logAudit('warning', 'Thêm nhắc nhở', `#${m.stt}: ${reason}`);
+            return openMemberModal(m.stt);
+          }
+          if (act === 'del-warn') {
+            const m = getMember(Number(btn.dataset.stt)); if (!m) return;
+            m.warnings = (m.warnings || []).filter(w => w.id !== btn.dataset.id);
+            syncMembers(); logAudit('warning', 'Xóa nhắc nhở', `STT ${m.stt}`);
+            return openMemberModal(m.stt);
+          }
+          if (act === 'export-members') {
+            const arr = btn.dataset.mode === 'not_joined' ? state.members.filter(m => m.unionStatus === 'not_joined') : state.members;
+            return downloadXlsx(arr.map(m => ({ STT: m.stt, 'Họ tên': m.name, 'Phụ trách': getGroupForStt(m.stt)?.name||'', 'Kết nạp': m.unionStatus==='joined'?'Đã kết nạp':m.unionStatus==='not_joined'?'Chưa kết nạp':'', MSSV: m.studentId||'', SĐT: m.phone||'', 'Nhắc nhở': (m.warnings||[]).length })), 'DoanVien', 'Y2026C_DoanVien.xlsx');
+          }
+          if (act === 'export-semester') {
+            return downloadXlsx(state.members.map(m => {
+              const row = { STT: m.stt, 'Họ tên': m.name, 'Phụ trách': getGroupForStt(m.stt)?.name||'', 'Nhắc nhở': (m.warnings||[]).length };
+              state.tasks.forEach(t => { const st = getRec(t, m.stt).status; row[t.title.slice(0,20)] = st==='done'?'Xong':st==='excused'?'Phép':'Chưa'; });
+              return row;
+            }), 'TongKetHK', 'Y2026C_TongKetHK.xlsx');
+          }
+          if (act === 'open-import') {
+            state.importRows = null;
+            openModal(`<div class="space-y-3"><h3 class="font-bold">📤 Nhập Excel / CSV danh sách</h3><p class="text-xs text-stone-500">Cần cột <strong>STT</strong> và <strong>Họ và tên</strong>.</p><input id="imp-file" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs"/><div id="imp-pv" class="text-xs text-stone-500"></div><button data-action="exec-import" class="w-full py-2.5 rounded-xl bg-warmcoral text-white font-bold text-sm">Cập nhật danh sách</button></div>`, 'max-w-md');
+            return;
+          }
+          if (act === 'exec-import') {
+            if (!state.importRows?.length) return toast('Chọn file Excel/CSV trước!', 'warning');
+            state.importRows.forEach(r => {
+              const ex = getMember(r.stt);
+              if (ex) ex.name = r.name;
+              else state.members.push({ stt: r.stt, name: r.name, unionStatus: 'unknown', unionDate: '', studentId: '', phone: '', specialNote: '', warnings: [] });
+            });
+            syncMembers(); logAudit('member', 'Nhập Excel/CSV', `${state.importRows.length} dòng`);
+            closeModal(); toast(`Đã cập nhật ${state.importRows.length} đoàn viên!`, 'success'); return renderAll();
+          }
+
+          // Groups
+          if (act === 'grp-add') { state.groupsDraft.push({ id: uid('grp'), name: 'Ủy viên mới', role: 'Ủy viên', selfStt: null, start: state.members.length, end: state.members.length }); state.groupsDirty = true; return renderMain(); }
+          if (act === 'grp-del') { state.groupsDraft.splice(Number(btn.dataset.idx), 1); state.groupsDirty = true; return renderMain(); }
+          if (act === 'grp-auto') {
+            const n = state.groupsDraft.length; if (!n) return;
+            const tot = state.members.length, base = Math.floor(tot / n); let rem = tot % n, cur = 1;
+            state.groupsDraft.forEach(g => { const c = base + (rem-- > 0 ? 1 : 0); g.start = cur; g.end = cur + c - 1; cur += c; });
+            state.groupsDirty = true; toast('Đã chia đều tự động!', 'info'); return renderMain();
+          }
+          if (act === 'grp-save') { state.groups = JSON.parse(JSON.stringify(state.groupsDraft)); state.groupsDirty = false; syncGroups(); logAudit('group', 'Lưu phân công BCH', `${state.groups.length} nhóm`); toast('Đã lưu phân công BCH!', 'success'); return renderAll(); }
+
+          // Duty Logs
+          if (act === 'duty-scope') { state.dutyScope = btn.dataset.val; return renderMain(); }
+          if (act === 'copy-duty-sug') return copyText(document.getElementById('duty-sug-txt')?.value || '');
+          if (act === 'open-duty-modal') return openDutyModal(btn.dataset.id || null);
+          if (act === 'df-toggle') {
+            const s = Number(btn.dataset.stt); const i = draftDutyStts.indexOf(s);
+            if (i >= 0) draftDutyStts.splice(i, 1); else draftDutyStts.push(s);
+            const c = document.getElementById('df-chips'); if (c) c.innerHTML = buildDutyChips();
+            const sl = document.getElementById('df-sel'); if (sl) sl.innerHTML = buildDutySel();
+            return;
+          }
+          if (act === 'save-duty') {
+            const actName = (document.getElementById('df-act')?.value || '').trim();
+            if (!actName) return toast('Nhập tên hoạt động!', 'warning');
+            if (!draftDutyStts.length) return toast('Chọn ít nhất 1 bạn!', 'warning');
+            const id = btn.dataset.id; const old = id ? state.dutyLogs.find(x => x.id === id) : null;
+            const dl = { id: old ? old.id : uid('duty'), date: document.getElementById('df-date').value, activity: actName, shift: document.getElementById('df-shift').value || 'Cả buổi', multiplier: Number(document.getElementById('df-mult').value) || 1, stts: Array.from(new Set(draftDutyStts)).sort((a,b)=>a-b), note: '', createdAt: old ? old.createdAt : Date.now() };
+            syncDuty(dl); logAudit('duty', old ? 'Sửa ca trực' : 'Ghi ca trực', `${dl.activity} (${dl.shift})`);
+            closeModal(); toast('Đã lưu ca trực!', 'success'); return renderAll();
+          }
+          if (act === 'del-duty') { deleteDutyById(btn.dataset.id); logAudit('duty', 'Xóa ca trực', btn.dataset.id); toast('Đã xóa ca trực.', 'info'); return renderAll(); }
+          if (act === 'export-duty-xlsx') {
+            if (typeof XLSX === 'undefined') return toast('Thư viện Excel chưa tải xong.', 'error');
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(computeDutyStats('all').filter(x=>x.isBch||x.shifts>0).map((x,i)=>({ 'Hạng': i+1, STT: x.stt, 'Họ tên': x.name, 'Số ca': x.shifts, 'Tổng công': x.totalCredit }))), 'TongHopCong');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.dutyLogs.map(l=>({ 'Ngày': fmtDateVN(l.date), 'Hoạt động': l.activity, 'Ca': l.shift, 'Hệ số': l.multiplier, 'Tham gia': (l.stts||[]).map(s=>getMember(s)?.name||s).join(', ') }))), 'ChiTietCaTruc');
+            XLSX.writeFile(wb, 'Y2026C_CongLao.xlsx'); toast('Đã xuất Excel Công lao!', 'success'); return;
+          }
+
+          // Audit & Settings
+          if (act === 'export-audit') return downloadXlsx(state.audit.map(a => ({ 'Thời gian': fmtDT(a.createdAt), 'Người': a.actor, 'Vai trò': a.role, 'Loại': a.category, 'Hành động': a.action, 'Chi tiết': a.detail })), 'NhatKy', 'Y2026C_NhatKy.xlsx');
+          if (act === 'audit-clear') { state.audit = []; saveData(); toast('Đã xóa nhật ký.', 'info'); return renderMain(); }
+          if (act === 'pw-save-admin') {
+            if (!isRootAdmin()) return;
+            const cur = document.getElementById('adm-cur').value, nw = document.getElementById('adm-new').value, cfm = document.getElementById('adm-cfm').value;
+            if (!cur || !nw || !cfm) return toast('Nhập đủ 3 ô mật khẩu!', 'warning');
+            if (sha256Hex(cur) !== state.config.adminHash) return toast('Mật khẩu hiện tại không đúng!', 'error');
+            if (nw !== cfm) return toast('Xác nhận mật khẩu không khớp!', 'error');
+            state.config.adminHash = sha256Hex(nw); state.config.adminUpdatedAt = Date.now();
+            syncConfig(); logAudit('security', 'Đổi mật khẩu Admin gốc', 'Đã cập nhật SHA-256');
+            toast('Đã cập nhật mật khẩu Admin!', 'success'); return renderMain();
+          }
+          if (act === 'pw-save-bch') {
+            if (!isRootAdmin()) return;
+            const nw = document.getElementById('bch-new').value, cfm = document.getElementById('bch-cfm').value;
+            if (!nw || !cfm || nw !== cfm) return toast('Vui lòng nhập khớp 2 ô mật khẩu mới!', 'warning');
+            state.config.bchHash = sha256Hex(nw); state.config.bchUpdatedAt = Date.now();
+            syncConfig(); logAudit('security', 'Đổi mật khẩu BCH', 'Đã cập nhật SHA-256');
+            toast('Đã cập nhật mật khẩu BCH!', 'success'); return renderMain();
+          }
+          if (act === 'del-create') {
+            if (!isRootAdmin()) return;
+            let plain = (document.getElementById('del-code').value || '').trim();
+            if (!plain) plain = randomCode(8);
+            const dur = document.getElementById('del-dur').value;
+            const rec = document.getElementById('del-rec').value.trim();
+            let exp = Date.now() + 86400000;
+            if (dur === '2h') exp = Date.now() + 2 * 3600000;
+            else if (dur === '6h') exp = Date.now() + 6 * 3600000;
+            else if (dur === '3d') exp = Date.now() + 3 * 86400000;
+            else if (dur === '7d') exp = Date.now() + 7 * 86400000;
+            else if (dur === 'custom') { const v = document.getElementById('del-custom').value; if (!v) return toast('Chọn thời điểm hết hạn!', 'warning'); exp = new Date(v).getTime(); }
+            if (!state.config.delegations) state.config.delegations = [];
+            const hint = `${plain.slice(0, 2)}••••••`;
+            state.config.delegations.unshift({ id: uid('del'), hash: sha256Hex(plain), hint, recipient: rec, expiresAt: exp, revoked: false });
+            syncConfig(); logAudit('security', 'Tạo mã ủy quyền', `${hint} ${rec}`);
+            renderMain();
+            openModal(`<div class="space-y-3"><h3 class="font-bold text-medteal">🔑 Mã ủy quyền (hiển thị đúng 1 lần)</h3><input id="once-code" readonly value="${esc(plain)}" class="w-full p-3 rounded-xl border font-mono text-lg font-bold text-center tracking-widest bg-medteal-soft dark:bg-slate-900"/><button data-action="copy-once" class="w-full py-2.5 rounded-xl bg-medteal text-white font-bold text-sm">📋 Sao chép mã</button></div>`, 'max-w-sm');
+            return;
+          }
+          if (act === 'del-revoke') { const d = (state.config.delegations||[]).find(x=>x.id===btn.dataset.id); if (d) { d.revoked = true; syncConfig(); renderMain(); } return; }
+          if (act === 'clean-all-qr') { let c = 0; Object.keys(state.mediaStore).forEach(k => { if (k.startsWith('qr_')) { delMedia(k); c++; } }); toast(`Đã dọn ${c} ảnh check-in!`, 'success'); return renderMain(); }
+          if (act === 'export-json') {
+            const blob = new Blob([JSON.stringify({ config: state.config, members: state.members, groups: state.groups, tasks: state.tasks, checkins: state.checkins, dutyLogs: state.dutyLogs, audit: state.audit }, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Doan_Y2026C_Backup.json`; a.click();
+            return toast('Đã tải bản sao lưu JSON!', 'success');
+          }
+          if (act === 'open-reset') {
+            openModal(`<div class="space-y-3"><h3 class="font-bold text-rose-600">⚠ Đặt lại dữ liệu gốc?</h3><p class="text-xs">Sẽ khôi phục 191 đoàn viên, 9 nhóm BCH và 6 ca trực gốc.</p><button data-action="exec-reset" class="w-full py-2 rounded-xl bg-rose-600 text-white font-bold text-xs">Xác nhận đặt lại</button></div>`, 'max-w-sm');
+            return;
+          }
+          if (act === 'exec-reset') {
+            localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_MEDIA_KEY);
+            state.config = makeConfig(); state.members = makeMembers(); state.groups = makeGroups(); state.tasks = [makeStarterTask()]; state.checkins = [makeStarterQr()]; state.dutyLogs = makeDutyLogs(); state.audit = []; state.mediaStore = {};
+            saveData(); closeModal(); toast('Đã đặt lại dữ liệu gốc!', 'info'); return renderAll();
+          }
+        } catch (err) {
+          console.error(err);
+          toast('Có lỗi xảy ra, vui lòng thử lại.', 'error');
+        }
+      });
+
+      // Focus-safe input listeners
+      document.addEventListener('input', (e) => {
+        const t = e.target;
+        if (t.id === 'td-search') { state.taskSearch = t.value; const tk = getActiveTask(); const b = document.getElementById('td-rows'); if (tk && b) b.innerHTML = buildTaskRowsHtml(tk); }
+        else if (t.id === 'mem-search') { state.memberSearch = t.value; const b = document.getElementById('mem-grid'); if (b) b.innerHTML = buildMembersHtml(); }
+        else if (t.id === 'duty-search') { state.dutySearch = t.value; const b = document.getElementById('duty-tbody'); if (b) b.innerHTML = buildDutyTableHtml(); }
+        else if (t.id === 'aud-search') { state.auditSearch = t.value; const b = document.getElementById('aud-rows'); if (b) b.innerHTML = buildAuditRowsHtml(); }
+        else if (t.id === 'sub-search') {
+          state.subQuery = t.value; const q = normVi(t.value), dup = getDupMap(), b = document.getElementById('sub-results');
+          if (b) b.innerHTML = q ? state.members.filter(m => String(m.stt)===q || normVi(m.name).includes(q)).slice(0, 6).map(m => `<button data-action="sub-pick" data-stt="${m.stt}" class="w-full text-left px-3 py-2 text-xs font-bold border-b last:border-0 hover:bg-medteal-soft dark:hover:bg-slate-700">#${m.stt} ${esc(m.name)} ${dup[m.stt]?'<span class="text-amber-600">(Trùng tên)</span>':''}</button>`).join('') : '';
+        } else if (t.id === 'qr-search') {
+          state.qrQuery = t.value; const q = normVi(t.value), dup = getDupMap(), b = document.getElementById('qr-results');
+          if (b) b.innerHTML = q ? state.members.filter(m => String(m.stt)===q || normVi(m.name).includes(q)).slice(0, 6).map(m => `<button data-action="qr-pick" data-stt="${m.stt}" class="w-full text-left px-3 py-2 text-xs font-bold border-b last:border-0 hover:bg-medteal-soft dark:hover:bg-slate-700">#${m.stt} ${esc(m.name)} ${dup[m.stt]?'<span class="text-amber-600">(Trùng tên)</span>':''}</button>`).join('') : '';
+        } else if (t.id === 'df-search') {
+          const q = normVi(t.value), b = document.getElementById('df-res');
+          if (b) b.innerHTML = q ? state.members.filter(m => String(m.stt)===q || normVi(m.name).includes(q)).slice(0, 6).map(m => `<button type="button" data-action="df-toggle" data-stt="${m.stt}" class="w-full text-left px-3 py-2 text-xs font-bold border-b last:border-0 hover:bg-medteal-soft dark:hover:bg-slate-700">#${m.stt} ${esc(m.name)}</button>`).join('') : '';
+        } else if (t.dataset.grpField) {
+          const i = Number(t.dataset.idx), f = t.dataset.grpField;
+          if (state.groupsDraft?.[i]) { state.groupsDraft[i][f] = (f==='start'||f==='end'||f==='selfStt') ? (Number(t.value)||0) : t.value; state.groupsDirty = true; }
+        } else if (t.dataset.stName !== undefined) { draftSubTasks[Number(t.dataset.stName)].name = t.value; }
+        else if (t.dataset.stStts !== undefined) { draftSubTasks[Number(t.dataset.stStts)].stts = parseRangeExpr(t.value, new Set(state.members.map(m => m.stt))); }
+      });
+
+      document.addEventListener('change', async (e) => {
+        const t = e.target;
+        if (t.id === 'td-group-sel') { state.taskGroupMode = t.value; renderMain(); }
+        else if (t.id === 'mem-grp') { state.memberGroup = t.value; document.getElementById('mem-grid').innerHTML = buildMembersHtml(); }
+        else if (t.id === 'mem-union') { state.memberUnion = t.value; document.getElementById('mem-grid').innerHTML = buildMembersHtml(); }
+        else if (t.id === 'mem-spec') { state.memberSpecial = t.value; document.getElementById('mem-grid').innerHTML = buildMembersHtml(); }
+        else if (t.id === 'aud-cat') { state.auditCat = t.value; document.getElementById('aud-rows').innerHTML = buildAuditRowsHtml(); }
+        else if (t.id === 'rev-task-sel') { state.reviewTaskFilter = t.value; renderMain(); }
+        else if (t.id === 'rev-status-sel') { state.reviewStatusFilter = t.value; renderMain(); }
+        else if (t.id === 'duty-sug-cnt') { state.dutySugCount = Number(t.value) || 3; document.getElementById('duty-sug-txt').value = buildDutySuggestText(state.dutySugCount, state.dutySugScope); }
+        else if (t.id === 'duty-sug-scope') { state.dutySugScope = t.value; document.getElementById('duty-sug-txt').value = buildDutySuggestText(state.dutySugCount, state.dutySugScope); }
+        else if (t.id === 'qr-sess-sel' || t.id === 'qr-manage-sel') { state.qrSessionId = t.value; renderMain(); }
+        else if (t.id === 'tf-type') { document.getElementById('tf-split-box')?.classList.toggle('hidden', t.value !== 'split'); }
+        else if (t.id === 'del-dur') { document.getElementById('del-custom')?.classList.toggle('hidden', t.value !== 'custom'); }
+        else if (t.id === 'nudge-grp' && window._nudgeFn) { document.getElementById('nudge-txt').value = window._nudgeFn(t.value); }
+        else if (t.id === 'sub-file' && t.files?.[0]) {
+          const r = await compressImage(t.files[0], 1280, 0.62);
+          state.subImg = r.dataUrl; state.subImgBytes = r.bytes; state.subOrigBytes = r.origBytes; renderMain();
+        } else if ((t.id === 'qr-file-cam' || t.id === 'qr-file-gal') && t.files?.[0]) {
+          const r = await compressImage(t.files[0], 720, 0.55);
+          state.qrImg = r.dataUrl; state.qrImgBytes = r.bytes; renderMain();
+        } else if (t.id === 'imp-file' && t.files?.[0]) {
+          const wb = XLSX.read(await t.files[0].arrayBuffer());
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+          state.importRows = rows.map(r => ({ stt: Number(r.STT ?? r.stt), name: String(r['Họ và tên'] ?? r['Ho va ten'] ?? r.name ?? '').trim() })).filter(x => x.stt && x.name);
+          const pv = document.getElementById('imp-pv'); if (pv) pv.textContent = `Đọc được ${state.importRows.length} dòng hợp lệ.`;
+        } else if (t.id === 'restore-json' && t.files?.[0]) {
+          try {
+            const d = JSON.parse(await t.files[0].text());
+            if (d.config) state.config = { ...makeConfig(), ...d.config };
+            if (Array.isArray(d.members)) state.members = d.members;
+            if (Array.isArray(d.groups)) state.groups = d.groups;
+            if (Array.isArray(d.tasks)) state.tasks = d.tasks;
+            if (Array.isArray(d.checkins)) state.checkins = d.checkins;
+            if (Array.isArray(d.dutyLogs)) state.dutyLogs = d.dutyLogs;
+            if (Array.isArray(d.audit)) state.audit = d.audit;
+            saveData(); toast('Đã khôi phục JSON!', 'success'); renderAll();
+          } catch { toast('Tệp JSON không hợp lệ!', 'error'); }
+        }
+      });
+
+      // Deep-link support (?checkin=...)
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('checkin')) { state.qrSessionId = params.get('checkin'); state.qrMode = 'form'; state.view = 'checkin'; }
+
+      window.App = { state, renderAll, onCloudReady };
+      loadState();
+      renderAll();
+      if (window.DB && window.DB.online) onCloudReady();
+      setInterval(() => { if (state.session.role === 'delegated') isDelegatedAdmin(); }, 60000);
+    })();
+  </script>
+</body>
+</html>
