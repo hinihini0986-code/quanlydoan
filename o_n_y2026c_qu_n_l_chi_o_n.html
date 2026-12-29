@@ -135,42 +135,61 @@
   <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#1e293b]/95 backdrop-blur-md border-t border-warmborder dark:border-[#334155] px-1 py-1.5 flex items-center justify-around"></nav>
 
   <!-- Optional Firebase Cloud Adapter (Strictly decoupled from UI logic) -->
-  <script type="module">
-    try {
-      const cfgRaw = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
-      if (cfgRaw) {
-        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
-        const { getAuth, signInAnonymously, signInWithCustomToken } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
-        const { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+  <script>
+const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxc6jIlj18LZbbvlNpt4jOUldpKX5zlggbom1n6LRetmBWO_UnnrPz9wFAgo0Wg3c71EQ/exec";
 
-        const cfg = typeof cfgRaw === 'string' ? JSON.parse(cfgRaw) : cfgRaw;
-        const app = initializeApp(cfg);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'doan-y2026c';
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
+window.DB = {
+  online: !!SHEET_API_URL && !SHEET_API_URL.includes("DAN_URL"),
+  async setDocData(colName, id, data) {
+    if (!this.online) return;
+    await fetch(SHEET_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ key: `${colName}/${id}`, value: data })
+    });
+  },
+  async delDocData(colName, id) {
+    if (!this.online) return;
+    await fetch(SHEET_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ key: `${colName}/${id}`, value: null })
+    });
+  },
+  watchDoc(colName, id, cb) {
+    if (!this.online) return () => {};
+    fetch(SHEET_API_URL + "?t=" + Date.now())
+      .then((r) => r.json())
+      .then((j) => {
+        if (j && j.ok && j.data && j.data[`${colName}/${id}`] != null) {
+          cb(j.data[`${colName}/${id}`]);
         }
-
-        const dRef = (...p) => doc(db, 'artifacts', appId, 'public', 'data', ...p);
-        const cRef = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
-
-        window.DB = {
-          online: true,
-          setDocData: async (colName, id, data) => { try { await setDoc(dRef(colName, id), data); } catch {} },
-          delDocData: async (colName, id) => { try { await deleteDoc(dRef(colName, id)); } catch {} },
-          watchDoc: (colName, id, cb) => onSnapshot(dRef(colName, id), (snap) => cb(snap.exists() ? snap.data() : null), () => {}),
-          watchCol: (colName, cb) => onSnapshot(cRef(colName), (snap) => { const a = []; snap.forEach(d => a.push({ _id: d.id, ...d.data() })); cb(a); }, () => {})
-        };
-        if (window.App && typeof window.App.onCloudReady === 'function') window.App.onCloudReady();
-      }
-    } catch {
-      window.DB = { online: false };
-    }
-  </script>
+      })
+      .catch(() => {});
+    return () => {};
+  },
+  watchCol(colName, cb) {
+    if (!this.online) return () => {};
+    fetch(SHEET_API_URL + "?t=" + Date.now())
+      .then((r) => r.json())
+      .then((j) => {
+        if (j && j.ok && j.data) {
+          const prefix = `${colName}/`;
+          const arr = [];
+          Object.keys(j.data).forEach((k) => {
+            if (k.startsWith(prefix) && j.data[k] != null) arr.push(j.data[k]);
+          });
+          cb(arr);
+        }
+      })
+      .catch(() => {});
+    return () => {};
+  }
+};
+if (window.App && typeof window.App.onCloudReady === "function") {
+  window.App.onCloudReady();
+}
+</script>
 
   <!-- Main Self-Contained Application Script (ZERO module scope bugs) -->
   <script>
