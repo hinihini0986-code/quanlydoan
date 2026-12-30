@@ -596,6 +596,7 @@ lookupStt: null, lookupQuery: '',
         window.DB.watchCol('tasks', arr => { if (arr.length) { state.tasks = arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderChrome(); if (['tasks','taskDetail','dashboard','evidenceSubmit','evidenceReview','lookup'].includes(state.view)) renderMain(); } });
         window.DB.watchCol('checkins', arr => { if (arr.length) { state.checkins = arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if (state.view === 'checkin') renderMain(); } });
         window.DB.watchCol('dutyLogs', arr => { if (arr.length) { state.dutyLogs = arr.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))); if (['duty','dashboard'].includes(state.view)) renderMain(); } });
+window.DB.watchCol('audit', arr => { if (arr.length) { state.audit = arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0, 1000); saveData(); if (state.view === 'audit') renderMain(); } });
         window.DB.watchCol('mediaStore', arr => { const m = {}; arr.forEach(x => { if (x.dataUrl) m[x._id] = x.dataUrl; }); if (Object.keys(m).length) { state.mediaStore = { ...state.mediaStore, ...m }; if (['evidenceReview','checkin','settings'].includes(state.view)) renderMain(); } });
       }
 
