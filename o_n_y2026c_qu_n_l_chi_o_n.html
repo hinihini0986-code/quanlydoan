@@ -487,6 +487,7 @@ if (window.App && typeof window.App.onCloudReady === "function") {
         dutyScope: 'bch', dutySearch: '', dutySugCount: 3, dutySugScope: 'bch',
         auditSearch: '', auditCat: 'all',
         subTaskId: '', subStt: null, subQuery: '', subImg: null, subImgBytes: 0, subOrigBytes: 0,
+lookupStt: null, lookupQuery: '',
         qrSessionId: 'qr_starter_1', qrMode: 'form', qrStt: null, qrQuery: '', qrImg: null, qrImgBytes: 0,
         groupsDraft: null, groupsDirty: false,
         importRows: null,
@@ -592,7 +593,7 @@ if (window.App && typeof window.App.onCloudReady === "function") {
         window.DB.watchDoc('config', 'main', d => { if (d) { state.config = { ...makeConfig(), ...d }; renderChrome(); } });
         window.DB.watchDoc('members', 'list', d => { if (d && Array.isArray(d.items) && d.items.length) { state.members = d.items; renderChrome(); if (['members','dashboard','groups'].includes(state.view)) renderMain(); } });
         window.DB.watchDoc('groups', 'list', d => { if (d && Array.isArray(d.items) && d.items.length) { state.groups = d.items; if (!state.groupsDirty) state.groupsDraft = JSON.parse(JSON.stringify(state.groups)); renderChrome(); } });
-        window.DB.watchCol('tasks', arr => { if (arr.length) { state.tasks = arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderChrome(); if (['tasks','taskDetail','dashboard','evidenceSubmit','evidenceReview'].includes(state.view)) renderMain(); } });
+        window.DB.watchCol('tasks', arr => { if (arr.length) { state.tasks = arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderChrome(); if (['tasks','taskDetail','dashboard','evidenceSubmit','evidenceReview','lookup'].includes(state.view)) renderMain(); } });
         window.DB.watchCol('checkins', arr => { if (arr.length) { state.checkins = arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if (state.view === 'checkin') renderMain(); } });
         window.DB.watchCol('dutyLogs', arr => { if (arr.length) { state.dutyLogs = arr.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))); if (['duty','dashboard'].includes(state.view)) renderMain(); } });
         window.DB.watchCol('mediaStore', arr => { const m = {}; arr.forEach(x => { if (x.dataUrl) m[x._id] = x.dataUrl; }); if (Object.keys(m).length) { state.mediaStore = { ...state.mediaStore, ...m }; if (['evidenceReview','checkin','settings'].includes(state.view)) renderMain(); } });
@@ -726,6 +727,7 @@ if (window.App && typeof window.App.onCloudReady === "function") {
       // =======================================================================
       const VIEW_META = {
         evidenceSubmit: { label: 'Nộp minh chứng', icon: '📤' },
+lookup:         { label: 'Tra cứu tiến độ', icon: '🔎' },
         checkin:        { label: 'Check-in QR', icon: '📷' },
         dashboard:      { label: 'Tổng quan', icon: '📊' },
         tasks:          { label: 'Nhiệm vụ', icon: '✅' },
@@ -773,6 +775,7 @@ if (window.App && typeof window.App.onCloudReady === "function") {
             <div class="space-y-1">
               <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-stone-400">Công khai (Đoàn viên)</div>
               ${navBtn('evidenceSubmit', openSubCnt ? String(openSubCnt) : '')}
+${navBtn('lookup')}
               ${navBtn('checkin', openQr ? '●' : '')}
             </div>
             <div class="space-y-1">
@@ -842,6 +845,7 @@ if (window.App && typeof window.App.onCloudReady === "function") {
         if (state.dutyChart) { try { state.dutyChart.destroy(); } catch {} state.dutyChart = null; }
         switch (state.view) {
           case 'evidenceSubmit': el.innerHTML = viewEvidenceSubmit(); break;
+case 'lookup': el.innerHTML = viewMemberLookup(); break;
           case 'checkin': el.innerHTML = viewCheckin(); initQrCanvas(); break;
           case 'dashboard': el.innerHTML = canBCH() ? viewDashboard() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); if (canBCH()) initDashChart(); break;
           case 'tasks': el.innerHTML = canBCH() ? viewTasks() : viewLocked('Ban Chấp hành hoặc Admin', 'bch'); break;
@@ -1171,7 +1175,82 @@ if (window.App && typeof window.App.onCloudReady === "function") {
       // =======================================================================
       // 11. VIEW: EVIDENCE SUBMIT (PUBLIC) & EVIDENCE REVIEW (BCH)
       // =======================================================================
-      function viewEvidenceSubmit() {
+      function viewMemberLookup() {
+        const m = state.lookupStt ? getMember(state.lookupStt) : null;
+        const dup = getDupMap();
+        let rowsHtml = '';
+        let stats = { done: 0, excused: 0, todo: 0 };
+
+        if (m) {
+          const grp = getGroupForStt(m.stt);
+          const myTasks = state.tasks.filter(t => getTaskTargetStts(t).includes(m.stt));
+          myTasks.forEach(t => {
+            const r = getRec(t, m.stt);
+            if (r.status === 'done') stats.done++;
+            else if (r.status === 'excused') stats.excused++;
+            else stats.todo++;
+          });
+
+          rowsHtml = myTasks.length ? myTasks.map(t => {
+            const r = getRec(t, m.stt);
+            const badge = r.status === 'done'
+              ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">✔ Hoàn thành</span>'
+              : r.status === 'excused'
+              ? '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">🩺 Có phép</span>'
+              : '<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">⏳ Chưa làm</span>';
+            const canSubmit = t.status !== 'closed' && t.proofMode !== 'manual' && r.status !== 'done';
+            return `<div class="p-4 rounded-2xl bg-white dark:bg-[#1e293b] border border-warmborder dark:border-[#334155] space-y-2 shadow-sm">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-sm sm:text-base">${esc(t.title)}</div>
+                  <div class="text-[11px] text-stone-500 dark:text-slate-400">
+                    ${esc(t.category || 'Khác')}${t.deadline ? ` · Hạn: <strong class="text-warmcoral">${fmtDT(t.deadline)}</strong>` : ''}${t.status === 'closed' ? ' · <em>Đã chốt</em>' : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${r.isLate ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">Trễ</span>' : ''}
+                  ${badge}
+                </div>
+              </div>
+              ${r.proofStatus === 'pending' ? '<div class="text-[11px] font-semibold text-amber-600">🕒 Minh chứng đang chờ BCH duyệt</div>' : ''}
+              ${r.proofStatus === 'rejected' ? `<div class="text-[11px] font-semibold text-rose-600">✖ Minh chứng bị hủy${r.proofReason ? `: ${esc(r.proofReason)}` : ''}</div>` : ''}
+              ${r.note ? `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-warmbg dark:bg-slate-900 border border-warmborder dark:border-[#334155]">📝 Ghi chú BCH: ${esc(r.note)}</div>` : ''}
+              ${canSubmit ? `<button data-action="lookup-to-submit" data-tid="${t.id}" data-stt="${m.stt}" class="touch-btn px-3 py-1.5 rounded-xl bg-medteal text-white text-xs font-bold">📤 Nộp minh chứng nhiệm vụ này</button>` : ''}
+            </div>`;
+          }).join('') : `<div class="p-8 text-center text-xs text-stone-400 bg-white dark:bg-[#1e293b] rounded-2xl border">Hiện chưa có nhiệm vụ nào dành cho bạn.</div>`;
+
+          rowsHtml = `
+            <div class="p-4 rounded-3xl bg-white dark:bg-[#1e293b] border border-warmborder dark:border-[#334155] shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-medteal">STT ${m.stt} ${dup[m.stt] ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Trùng tên</span>' : ''}</div>
+                <div class="text-lg font-bold">${esc(m.name)}</div>
+                <div class="text-xs text-stone-500">Người phụ trách: <strong>${esc(grp?.name || 'Chưa phân')}</strong></div>
+              </div>
+              <button data-action="lookup-clear" class="touch-btn px-3 py-1.5 rounded-xl border text-xs font-bold hover:bg-stone-100 dark:hover:bg-slate-800">Đổi bạn khác</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900"><div class="text-xl font-bold text-emerald-700 dark:text-emerald-300">${stats.done}</div><div class="text-[11px] font-semibold text-emerald-700/80">Hoàn thành</div></div>
+              <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900"><div class="text-xl font-bold text-amber-700 dark:text-amber-300">${stats.excused}</div><div class="text-[11px] font-semibold text-amber-700/80">Có phép</div></div>
+              <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900"><div class="text-xl font-bold text-rose-700 dark:text-rose-300">${stats.todo}</div><div class="text-[11px] font-semibold text-rose-700/80">Chưa làm</div></div>
+            </div>
+            <div class="space-y-2.5">${rowsHtml}</div>`;
+        }
+
+        return `<div class="max-w-xl mx-auto space-y-4 animate-fade">
+          <div class="rounded-3xl bg-gradient-to-br from-medteal to-unionblue text-white p-5 sm:p-6 shadow-md">
+            <div class="text-xs font-semibold opacity-90 mb-1">🩺 Chi đoàn Y2026C</div>
+            <h2 class="text-xl sm:text-2xl font-bold">Tra cứu tiến độ cá nhân</h2>
+            <p class="text-xs sm:text-sm text-teal-50/90 mt-1">Không cần đăng nhập. Chỉ cần gõ STT hoặc họ tên để xem bạn đã hoàn thành nhiệm vụ chưa.</p>
+          </div>
+          <div class="bg-white dark:bg-[#1e293b] rounded-3xl border border-warmborder dark:border-[#334155] p-4 shadow-sm">
+            <label class="block text-xs font-bold mb-1">Tìm STT hoặc Họ tên (gõ không dấu)</label>
+            <input id="lookup-search" type="text" value="${esc(state.lookupQuery)}" placeholder="Ví dụ: 125 hoặc Hoa Phat..." class="w-full px-3.5 py-2.5 rounded-xl border border-warmborder dark:border-[#334155] bg-warmbg dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-medteal" />
+            <div id="lookup-results" class="mt-1 rounded-xl overflow-hidden border border-warmborder dark:border-[#334155] empty:hidden"></div>
+          </div>
+          ${rowsHtml}
+        </div>`;
+      }
+function viewEvidenceSubmit() {
         const openTasks = state.tasks.filter(t => t.status !== 'closed' && t.proofMode !== 'manual');
         const selM = state.subStt ? getMember(state.subStt) : null;
         const dup = getDupMap();
@@ -2089,6 +2168,14 @@ if (window.App && typeof window.App.onCloudReady === "function") {
           // Evidence Submit & Review
           if (act === 'sub-pick') { state.subStt = Number(btn.dataset.stt); state.subQuery = ''; return renderMain(); }
           if (act === 'sub-clear-m') { state.subStt = null; return renderMain(); }
+if (act === 'lookup-pick') { state.lookupStt = Number(btn.dataset.stt); state.lookupQuery = ''; return renderMain(); }
+          if (act === 'lookup-clear') { state.lookupStt = null; state.lookupQuery = ''; return renderMain(); }
+          if (act === 'lookup-to-submit') {
+            state.subTaskId = btn.dataset.tid;
+            state.subStt = Number(btn.dataset.stt);
+            state.view = 'evidenceSubmit';
+            return renderAll();
+          }
           if (act === 'sub-confirm') {
             const tid = document.getElementById('sub-task-sel')?.value;
             const link = (document.getElementById('sub-link')?.value || '').trim();
@@ -2344,7 +2431,11 @@ if (window.App && typeof window.App.onCloudReady === "function") {
         else if (t.id === 'mem-search') { state.memberSearch = t.value; const b = document.getElementById('mem-grid'); if (b) b.innerHTML = buildMembersHtml(); }
         else if (t.id === 'duty-search') { state.dutySearch = t.value; const b = document.getElementById('duty-tbody'); if (b) b.innerHTML = buildDutyTableHtml(); }
         else if (t.id === 'aud-search') { state.auditSearch = t.value; const b = document.getElementById('aud-rows'); if (b) b.innerHTML = buildAuditRowsHtml(); }
-        else if (t.id === 'sub-search') {
+        else if (t.id === 'lookup-search') {
+          state.lookupQuery = t.value; const q = normVi(t.value), dup = getDupMap(), b = document.getElementById('lookup-results');
+          if (b) b.innerHTML = q ? state.members.filter(m => String(m.stt)===q || normVi(m.name).includes(q)).slice(0, 6).map(m => `<button data-action="lookup-pick" data-stt="${m.stt}" class="w-full text-left px-3 py-2 text-xs font-bold border-b last:border-0 hover:bg-medteal-soft dark:hover:bg-slate-700">#${m.stt} ${esc(m.name)} ${dup[m.stt]?'<span class="text-amber-600">(Trùng tên)</span>':''}</button>`).join('') : '';
+        }
+else if (t.id === 'sub-search') {
           state.subQuery = t.value; const q = normVi(t.value), dup = getDupMap(), b = document.getElementById('sub-results');
           if (b) b.innerHTML = q ? state.members.filter(m => String(m.stt)===q || normVi(m.name).includes(q)).slice(0, 6).map(m => `<button data-action="sub-pick" data-stt="${m.stt}" class="w-full text-left px-3 py-2 text-xs font-bold border-b last:border-0 hover:bg-medteal-soft dark:hover:bg-slate-700">#${m.stt} ${esc(m.name)} ${dup[m.stt]?'<span class="text-amber-600">(Trùng tên)</span>':''}</button>`).join('') : '';
         } else if (t.id === 'qr-search') {
