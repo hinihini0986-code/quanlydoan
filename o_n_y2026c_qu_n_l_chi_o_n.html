@@ -575,8 +575,8 @@ lookupStt: null, lookupQuery: '',
       function deleteDutyById(id) { state.dutyLogs = state.dutyLogs.filter(x => x.id !== id); saveData(); cloudDel('dutyLogs', id); }
       function putMedia(id, dataUrl) { state.mediaStore[id] = dataUrl; saveMedia(); cloudSet('mediaStore', id, { dataUrl, updatedAt: Date.now() }); }
       function delMedia(id) { delete state.mediaStore[id]; saveMedia(); cloudDel('mediaStore', id); }
-      function logAudit(category, action, detail) {
-        const entry = { id: uid('aud'), createdAt: Date.now(), actor: state.session.actorName, role: roleLabel(state.session.role), category, action, detail };
+      function logAudit(category, action, detail, undoPayload = null) {
+  const entry = { id: uid('aud'), createdAt: Date.now(), actor: state.session.actorName, role: roleLabel(state.session.role), category, action, detail, undoPayload };
         state.audit.unshift(entry);
         if (state.audit.length > 1000) state.audit = state.audit.slice(0, 1000);
         saveData(); cloudSet('audit', entry.id, entry);
@@ -1749,13 +1749,41 @@ function viewEvidenceSubmit() {
       // =======================================================================
       // 16. VIEW: AUDIT LOG (ROOT ADMIN ONLY) & SETTINGS
       // =======================================================================
-      function buildAuditRowsHtml() {
+      function saveTaskUndo(t, stts, label) {
+        const before = {};
+        stts.forEach(s => {
+          const k = String(s);
+          before[k] = t.records?.[k] ? JSON.parse(JSON.stringify(t.records[k])) : null;
+        });
+        const payload = { kind: 'taskMarks', taskId: t.id, before };
+        state.lastUndo = { label, payload };
+        return payload;
+      }
+
+      function execUndo(payload) {
+        if (!payload || payload.kind !== 'taskMarks') return toast('Bản ghi này không hỗ trợ hoàn tác.', 'warning');
+        const t = state.tasks.find(x => x.id === payload.taskId);
+        if (!t) return toast('Nhiệm vụ không còn tồn tại.', 'error');
+        if (!t.records) t.records = {};
+        Object.keys(payload.before).forEach(k => {
+          if (payload.before[k] === null) delete t.records[k];
+          else t.records[k] = payload.before[k];
+        });
+        syncTask(t);
+        logAudit('mark', 'Hoàn tác thao tác', `${Object.keys(payload.before).length} bạn — ${t.title}`);
+        state.lastUndo = null;
+        toast(`Đã hoàn tác ${Object.keys(payload.before).length} bạn!`, 'success');
+        if (state.view === 'taskDetail') return refreshTaskDetailLive(t);
+        return renderMain();
+      }
+function buildAuditRowsHtml() {
         const q = normVi(state.auditSearch);
         const list = state.audit.filter(a => (state.auditCat==='all'||a.category===state.auditCat) && (!q || normVi(`${a.actor} ${a.action} ${a.detail}`).includes(q)));
         if (!list.length) return `<div class="p-8 text-center text-xs text-stone-400">Chưa có bản ghi nhật ký phù hợp.</div>`;
         return list.slice(0, 200).map(a => `<div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
           <div><span class="px-1.5 py-0.5 rounded bg-medteal-soft text-medteal-hover font-bold text-[10px] mr-1">${esc(a.category)}</span><strong>${esc(a.action)}</strong><div class="text-stone-500 mt-0.5">${esc(a.detail)}</div></div>
           <div class="sm:text-right shrink-0"><div class="font-bold text-medteal">${esc(a.actor)} <span class="font-normal text-stone-400">(${esc(a.role||'')})</span></div><div class="text-[11px] text-stone-400">${fmtDT(a.createdAt)}</div></div>
+${a.undoPayload ? `<button data-action="undo-audit" data-id="${a.id}" class="mt-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold hover:bg-amber-200">↩️ Hoàn tác</button>` : ''}
         </div>`).join('');
       }
 
@@ -2078,13 +2106,14 @@ function viewEvidenceSubmit() {
             const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
             const stt = Number(btn.dataset.stt);
             if (!t.records) t.records = {};
+            const undo = saveTaskUndo(t, [stt], `Lưới #${stt}`);
             const key = String(stt);
             const prev = t.records[key] || { status: 'todo', note: '', isLate: false };
             const nextStatus = prev.status === 'todo' ? 'done' : prev.status === 'done' ? 'excused' : 'todo';
             const isLate = nextStatus === 'done' && t.deadline && Date.now() > new Date(t.deadline).getTime();
             t.records[key] = { ...prev, status: nextStatus, isLate: !!isLate, updatedBy: `${state.session.actorName} (${roleLabel(state.session.role)})`, updatedAt: Date.now() };
             syncTask(t);
-            logAudit('mark', `Đánh dấu lưới ${nextStatus}`, `#${stt} ${getMember(stt)?.name||''} — ${t.title}`);
+            logAudit('mark', `Đánh dấu lưới ${nextStatus}`, `#${stt} ${getMember(stt)?.name||''} — ${t.title}`, undo);
             return refreshTaskDetailLive(t);
           }
           if (act === 'quick-stt-mark') {
@@ -2096,6 +2125,7 @@ function viewEvidenceSubmit() {
             if (!stts.length) return toast('Không tìm thấy STT hợp lệ trong nhiệm vụ này.', 'warning');
             const st = btn.dataset.status;
             if (!t.records) t.records = {};
+            const undo = saveTaskUndo(t, stts, `Tích nhanh ${stts.length} bạn`);
             const isLate = st === 'done' && t.deadline && Date.now() > new Date(t.deadline).getTime();
             stts.forEach(s => {
               const key = String(s);
@@ -2103,7 +2133,7 @@ function viewEvidenceSubmit() {
               t.records[key] = { ...prev, status: st, isLate: !!isLate, updatedBy: `${state.session.actorName} (${roleLabel(state.session.role)})`, updatedAt: Date.now() };
             });
             syncTask(t);
-            logAudit('mark', `Tích nhanh STT (${st})`, `${stts.length} bạn (${stts.slice(0,8).join(', ')}${stts.length>8?'...':''}) — ${t.title}`);
+            logAudit('mark', `Tích nhanh STT (${st})`, `${stts.length} bạn (${stts.slice(0,8).join(', ')}${stts.length>8?'...':''}) — ${t.title}`, undo);
             document.getElementById('quick-stt-input').value = '';
             toast(`Đã cập nhật ${stts.length} bạn!`, 'success');
             return refreshTaskDetailLive(t);
@@ -2113,13 +2143,14 @@ if (act === 'mark-status') {
             const t = state.tasks.find(x => x.id === btn.dataset.id); if (!t) return;
             const stt = Number(btn.dataset.stt);
             const st = btn.dataset.status;
-            if (!t.records) t.records = {};
+           if (!t.records) t.records = {};
+            const undo = saveTaskUndo(t, [stt], `#${stt}`);
             const key = String(stt);
             const prev = t.records[key] || { status: 'todo', note: '', isLate: false };
             const isLate = st === 'done' && t.deadline && Date.now() > new Date(t.deadline).getTime();
             t.records[key] = { ...prev, status: st, isLate: !!isLate, updatedBy: `${state.session.actorName} (${roleLabel(state.session.role)})`, updatedAt: Date.now() };
             syncTask(t);
-            logAudit('mark', `Đánh dấu ${st}`, `#${stt} ${getMember(stt)?.name||''} — ${t.title}`);
+            logAudit('mark', `Đánh dấu ${st}`, `#${stt} ${getMember(stt)?.name||''} — ${t.title}`, undo);
             return refreshTaskDetailLive(t);
           }
           if (act === 'bulk-toggle') {
@@ -2137,6 +2168,7 @@ if (act === 'mark-status') {
             const st = btn.dataset.status;
             const targetStts = state.bulkSelected.length ? state.bulkSelected.slice() : getFilteredTaskMembers(t).map(m => m.stt);
             if (!t.records) t.records = {};
+            const undo = saveTaskUndo(t, targetStts, `Hàng loạt ${targetStts.length} bạn`);
             targetStts.forEach(s => {
               const key = String(s);
               const prev = t.records[key] || { status: 'todo', note: '' };
@@ -2145,7 +2177,7 @@ if (act === 'mark-status') {
             });
             state.bulkSelected = [];
             syncTask(t);
-            logAudit('mark', `Đánh dấu hàng loạt ${st}`, `${targetStts.length} bạn — ${t.title}`);
+            logAudit('mark', `Đánh dấu hàng loạt ${st}`, `${targetStts.length} bạn — ${t.title}`, undo);
             toast(`Đã cập nhật ${targetStts.length} bạn!`, 'success');
             return refreshTaskDetailLive(t);
           }
@@ -2436,7 +2468,13 @@ if (act === 'lookup-pick') { state.lookupStt = Number(btn.dataset.stt); state.lo
           // Audit & Settings
           if (act === 'export-audit') return downloadXlsx(state.audit.map(a => ({ 'Thời gian': fmtDT(a.createdAt), 'Người': a.actor, 'Vai trò': a.role, 'Loại': a.category, 'Hành động': a.action, 'Chi tiết': a.detail })), 'NhatKy', 'Y2026C_NhatKy.xlsx');
           if (act === 'audit-clear') { state.audit = []; saveData(); toast('Đã xóa nhật ký.', 'info'); return renderMain(); }
-          if (act === 'pw-save-admin') {
+          if (act === 'undo-last') { if (state.lastUndo?.payload) return execUndo(state.lastUndo.payload); return toast('Chưa có thao tác nào để hoàn tác.', 'info'); }
+if (act === 'undo-audit') {
+  const entry = state.audit.find(x => x.id === btn.dataset.id);
+  if (!entry?.undoPayload) return toast('Không tìm thấy dữ liệu hoàn tác.', 'warning');
+  return execUndo(entry.undoPayload);
+}
+if (act === 'pw-save-admin') {
             if (!isRootAdmin()) return;
             const cur = document.getElementById('adm-cur').value, nw = document.getElementById('adm-new').value, cfm = document.getElementById('adm-cfm').value;
             if (!cur || !nw || !cfm) return toast('Nhập đủ 3 ô mật khẩu!', 'warning');
